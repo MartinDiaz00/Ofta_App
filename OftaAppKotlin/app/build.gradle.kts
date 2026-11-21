@@ -1,5 +1,6 @@
 import java.io.FileInputStream
 import java.util.Properties
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     alias(libs.plugins.android.application)
@@ -18,6 +19,10 @@ android {
         .orElse(providers.environmentVariable("FHIR_BASE_URL"))
         .orElse("http://10.0.2.2:8080/fhir/")
 
+    val externaBaseUrl = providers.gradleProperty("EXTERNA_BASE_URL")
+        .orElse(providers.environmentVariable("EXTERNA_BASE_URL"))
+        .orElse("https://hapi.fhir.org/baseR4/")
+
     defaultConfig {
         applicationId = "com.equipo7.oftaapp"
         minSdk = 26
@@ -27,6 +32,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "FHIR_BASE_URL", "\"${fhirBaseUrl.get()}\"")
+        buildConfigField("String", "EXTERNA_BASE_URL", "\"${externaBaseUrl.get()}\"")
     }
 
     // Firma release: credenciales leídas de keystore.properties (IGNORADO por Git).
@@ -100,6 +106,7 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver)
+    testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -111,4 +118,52 @@ dependencies {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+tasks.register<JacocoReport>("jacocoTargetedReport") {
+    group = "verification"
+    description = "Cobertura JaCoCo de ViewModels, repositorios, red, modelos y utilidades (sin infraestructura Android de archivos/PDF)."
+    dependsOn("testDebugUnitTest")
+
+    val directorioClases = layout.buildDirectory
+        .dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")
+        .get().asFile
+    executionData.setFrom(
+        layout.buildDirectory.file("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
+    )
+    classDirectories.setFrom(
+        files(
+            fileTree(directorioClases) {
+                include("com/equipo7/oftaapp/viewmodel/**")
+                exclude("com/equipo7/oftaapp/viewmodel/FabricasViewModel**")
+                include("com/equipo7/oftaapp/repository/**")
+                exclude("com/equipo7/oftaapp/repository/DatosDemo**")
+                include("com/equipo7/oftaapp/network/**")
+                exclude("com/equipo7/oftaapp/network/ExternaNetworkModule**")
+                exclude("com/equipo7/oftaapp/network/FhirNetworkModule**")
+                exclude("com/equipo7/oftaapp/network/api/**DefaultImpls**")
+                exclude("com/equipo7/oftaapp/network/api/ExternaApiService**")
+                exclude("com/equipo7/oftaapp/network/fhir/FhirAnyResource**")
+                exclude("com/equipo7/oftaapp/network/fhir/FhirBundle**")
+                exclude("com/equipo7/oftaapp/network/fhir/FhirBundleEntry**")
+                exclude("com/equipo7/oftaapp/network/fhir/FhirIssue**")
+                exclude("com/equipo7/oftaapp/network/fhir/FhirOperationOutcome**")
+                include("com/equipo7/oftaapp/model/**")
+                include("com/equipo7/oftaapp/util/**")
+                exclude("com/equipo7/oftaapp/util/Archivos**")
+                exclude("com/equipo7/oftaapp/util/PdfReport**")
+                include("com/equipo7/oftaapp/data/local/Mapeadores*")
+                exclude("**/*_Impl*")
+            }
+        )
+    )
+    sourceDirectories.setFrom(files("src/main/java"))
+    reports {
+        xml.required.set(true)
+        xml.outputLocation.set(layout.buildDirectory.file("reports/jacoco/targeted/report.xml"))
+        html.required.set(true)
+        html.outputLocation.set(layout.buildDirectory.dir("reports/jacoco/targeted/html"))
+        csv.required.set(true)
+        csv.outputLocation.set(layout.buildDirectory.file("reports/jacoco/targeted/report.csv"))
+    }
 }

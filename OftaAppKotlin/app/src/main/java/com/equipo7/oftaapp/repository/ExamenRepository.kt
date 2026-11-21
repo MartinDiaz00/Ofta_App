@@ -120,7 +120,8 @@ class ExamenRepository(
         }
 
         val documentosExistentes = database.documentoDao().contarPorExamen(id)
-        val tieneDocumento = documento != null || documentosExistentes > 0
+        val fotoAutomaticaPrevista = anterior == null
+        val tieneDocumento = documento != null || fotoAutomaticaPrevista || documentosExistentes > 0
         val errorEstado = ReglasExamen.validarEstado(
             estado = datos.estado,
             rol = usuario.rol,
@@ -128,6 +129,16 @@ class ExamenRepository(
             tieneDocumento = tieneDocumento
         )
         require(errorEstado == null) { errorEstado.orEmpty() }
+
+        val fotoAutomatica = if (fotoAutomaticaPrevista) {
+            documentoRepository.copiarFotoExamenAutomatica().getOrElse { fallo ->
+                throw IllegalArgumentException(
+                    fallo.message ?: "No se pudo adjuntar la foto del examen."
+                )
+            }
+        } else {
+            null
+        }
 
         val copia = documento?.let { seleccionado ->
             documentoRepository.copiarDocumento(seleccionado).getOrElse { fallo ->
@@ -158,15 +169,15 @@ class ExamenRepository(
                 } else {
                     database.examenDao().actualizar(examenEntity)
                 }
-                if (copia != null) {
+                listOfNotNull(copia, fotoAutomatica).forEach { documento ->
                     database.documentoDao().insertar(
                         DocumentoExamenEntity(
                             id = "doc-${UUID.randomUUID()}",
                             examenId = id,
-                            nombreOriginal = copia.nombreOriginal,
-                            rutaInterna = copia.rutaInterna,
-                            mimeType = copia.mimeType,
-                            tamanoBytes = copia.tamanoBytes,
+                            nombreOriginal = documento.nombreOriginal,
+                            rutaInterna = documento.rutaInterna,
+                            mimeType = documento.mimeType,
+                            tamanoBytes = documento.tamanoBytes,
                             createdAt = ahora
                         )
                     )
@@ -174,7 +185,9 @@ class ExamenRepository(
             }
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            copia?.let { documentoRepository.eliminarArchivo(it.rutaInterna) }
+            listOfNotNull(copia, fotoAutomatica).forEach {
+                documentoRepository.eliminarArchivo(it.rutaInterna)
+            }
             throw error
         }
         // Integración API/FHIR (best-effort): envía DiagnosticReport al microservicio HAPI FHIR vía Retrofit.

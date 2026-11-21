@@ -3,6 +3,7 @@ package com.equipo7.oftaapp.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.equipo7.oftaapp.model.Usuario
+import com.equipo7.oftaapp.network.FhirNetworkModule
 import com.equipo7.oftaapp.repository.AutenticacionRepository
 import com.equipo7.oftaapp.repository.DatosDemo
 import com.equipo7.oftaapp.repository.PreferenciasRepository
@@ -64,6 +65,7 @@ class SesionViewModel(
             val resultado = autenticacionRepository.autenticar(usuario, contrasena)
             if (resultado.usuario != null) {
                 preferenciasRepository.guardarSesion(resultado.usuario.id)
+                FhirNetworkModule.usarRol(resultado.usuario.rol.name)
             }
             _uiState.value = SesionUiState(
                 usuario = resultado.usuario,
@@ -75,6 +77,7 @@ class SesionViewModel(
 
     fun cerrarSesion() {
         preferenciasRepository.cerrarSesion()
+        FhirNetworkModule.usarRol(null)
         _uiState.value = SesionUiState(preparando = false)
     }
 

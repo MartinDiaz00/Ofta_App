@@ -11,6 +11,12 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object FhirNetworkModule {
+    private var rolActual: String? = null
+
+    fun usarRol(rol: String?) {
+        rolActual = rol?.trim()?.takeIf { it.isNotBlank() }
+    }
+
     private val gson: Gson = GsonBuilder()
         .serializeNulls()
         .setLenient()
@@ -24,10 +30,10 @@ object FhirNetworkModule {
         OkHttpClient.Builder()
             .addInterceptor(logging)
             .addInterceptor { chain ->
-                val req = chain.request().newBuilder()
+                val peticion = chain.request().newBuilder()
                     .header("Accept", "application/fhir+json")
-                    .build()
-                chain.proceed(req)
+                rolActual?.let { peticion.header("X-User-Role", it) }
+                chain.proceed(peticion.build())
             }
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)

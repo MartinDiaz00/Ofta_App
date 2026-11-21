@@ -17,7 +17,7 @@ val DivisorSuave = Color(0xFFDCE7E4)
 val BordeClinico = Color(0xFFBFE3DB)
 
 val CampoLoginOscuro = Color(0xFF242424)
-val TextoPlaceholder = Color(0xFF9CA3AF)
+val TextoPlaceholder = Color(0xFF6B7280)
 
 val EstadoValidado = Color(0xFF0F7A63)
 val EstadoPendiente = Color(0xFFD97706)

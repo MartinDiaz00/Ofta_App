@@ -490,12 +490,13 @@ fun OftaNavHost(
                         onCambiarTextoGrande = onCambiarTextoGrande,
                         onCerrarSesion = onCerrarSesion,
                         fhirRemoteService = app.fhirRemoteService,
+                        externaRemoteService = app.externaRemoteService,
                         onReintentarSincronizacion = {
                             scope.launch {
                                 runCatching {
                                     var total = 0
-                                    app.pacienteRepository.sincronizarPendentes().onSuccess { total += it }
-                                    app.examenRepository.sincronizarPendentes().onSuccess { total += it }
+                                    total += app.pacienteRepository.sincronizarPendentes().getOrThrow()
+                                    total += app.examenRepository.sincronizarPendentes().getOrThrow()
                                     total
                                 }.fold(
                                     onSuccess = { cantidad ->

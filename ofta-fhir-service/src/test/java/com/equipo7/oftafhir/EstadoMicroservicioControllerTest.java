@@ -22,4 +22,17 @@ class EstadoMicroservicioControllerTest {
         assertEquals("ofta-fhir-service", response.getBody().get("service"));
         assertNotNull(response.getBody().get("timestamp"));
     }
+
+    @Test
+    void politicaRolesExponeCabeceraYRolesAutorizados() {
+        EstadoMicroservicioController controller = new EstadoMicroservicioController();
+        ResponseEntity<Map<String, Object>> response = controller.politicaRoles();
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals("X-User-Role", response.getBody().get("cabecera"));
+        assertTrue(response.getBody().get("rolesEscritura") instanceof java.util.Set);
+        assertTrue(((java.util.Set<?>) response.getBody().get("rolesEscritura")).contains("TENS"));
+        assertTrue(((java.util.Set<?>) response.getBody().get("rolesEscritura")).contains("OFTALMOLOGO"));
+        assertTrue(((java.util.Set<?>) response.getBody().get("rolesEscritura")).contains("ADMINISTRADOR"));
+    }
 }

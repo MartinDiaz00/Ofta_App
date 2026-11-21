@@ -1,12 +1,15 @@
 package com.equipo7.oftaapp.util
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.text.StaticLayout
 import android.text.TextPaint
+import com.equipo7.oftaapp.model.DocumentoAdjunto
 import com.equipo7.oftaapp.model.ExamenOftalmologico
 import java.io.File
 import java.io.FileOutputStream
@@ -16,7 +19,11 @@ object PdfReport {
     private const val ALTO = 842
     private const val MARGEN = 42f
 
-    fun generarExamen(context: Context, examen: ExamenOftalmologico): File {
+    fun generarExamen(
+        context: Context,
+        examen: ExamenOftalmologico,
+        foto: DocumentoAdjunto? = null
+    ): File {
         val carpeta = File(context.filesDir, "reportes").apply { mkdirs() }
         val archivo = File(carpeta, "informe_${examen.id}.pdf")
         val lineas = listOf(
@@ -37,10 +44,12 @@ object PdfReport {
             "Documento asociado: ${examen.documento?.nombreOriginal ?: "Sin documento adjunto"}"
         )
         escribirPdf(
+            contexto = context,
             archivo = archivo,
             titulo = "Ofta App - Informe de Examen",
             subtitulo = "Informe clínico de demostración",
-            lineas = lineas
+            lineas = lineas,
+            foto = foto
         )
         return archivo
     }
@@ -54,19 +63,23 @@ object PdfReport {
         val carpeta = File(context.filesDir, "documentos").apply { mkdirs() }
         val archivo = File(carpeta, nombreArchivo)
         escribirPdf(
+            contexto = context,
             archivo = archivo,
             titulo = titulo,
             subtitulo = "Documento de prueba generado por Ofta App",
-            lineas = lineas
+            lineas = lineas,
+            foto = null
         )
         return archivo
     }
 
     private fun escribirPdf(
+        contexto: Context,
         archivo: File,
         titulo: String,
         subtitulo: String,
-        lineas: List<String>
+        lineas: List<String>,
+        foto: DocumentoAdjunto?
     ) {
         val documento = PdfDocument()
         val anchoTexto = (ANCHO - MARGEN * 2).toInt()
@@ -95,9 +108,42 @@ object PdfReport {
             y = dibujarTexto(canvas, texto, y, anchoTexto) + 8f
         }
 
+        val archivoFoto = foto?.let { File(contexto.filesDir, it.rutaInterna) }
+            ?.takeIf { it.exists() }
+        val bitmap = archivoFoto?.let { BitmapFactory.decodeFile(it.absolutePath) }
+        if (bitmap != null) {
+            val escala = minOf(
+                (ANCHO - MARGEN * 2).toFloat() / bitmap.width.toFloat(),
+                240f / bitmap.height.toFloat(),
+                1f
+            )
+            val anchoFoto = bitmap.width * escala
+            val altoFoto = bitmap.height * escala
+            val etiqueta = "Fondo de ojo · ${foto?.nombreOriginal} (imagen real de demostración)"
+            if (y + 20f + altoFoto + 24f > ALTO - 110f) {
+                dibujarPie(canvas, numeroPagina)
+                documento.finishPage(pagina)
+                numeroPagina++
+                pagina = documento.startPage(
+                    PdfDocument.PageInfo.Builder(ANCHO, ALTO, numeroPagina).create()
+                )
+                canvas = pagina.canvas
+                dibujarEncabezado(canvas, titulo, subtitulo)
+                y = 120f
+            }
+            y = dibujarTexto(canvas, etiqueta, y, anchoTexto) + 6f
+            canvas.drawBitmap(
+                bitmap,
+                null,
+                RectF(MARGEN, y, MARGEN + anchoFoto, y + altoFoto),
+                null
+            )
+        }
+
         dibujarPie(canvas, numeroPagina)
         documento.finishPage(pagina)
         FileOutputStream(archivo).use { salida -> documento.writeTo(salida) }
+        bitmap?.recycle()
         documento.close()
     }
 

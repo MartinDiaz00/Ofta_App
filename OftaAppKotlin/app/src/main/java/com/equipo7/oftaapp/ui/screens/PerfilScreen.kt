@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.equipo7.oftaapp.BuildConfig
 import com.equipo7.oftaapp.model.Rol
 import com.equipo7.oftaapp.model.Usuario
+import com.equipo7.oftaapp.network.ExternaRemoteService
 import com.equipo7.oftaapp.network.FhirRemoteService
 import com.equipo7.oftaapp.ui.theme.DivisorSuave
 import com.equipo7.oftaapp.ui.theme.ErrorFormulario
@@ -63,12 +65,16 @@ fun PerfilScreen(
     onCerrarSesion: () -> Unit,
     modifier: Modifier = Modifier,
     fhirRemoteService: FhirRemoteService? = null,
+    externaRemoteService: ExternaRemoteService? = null,
     onReintentarSincronizacion: (() -> Unit)? = null
 ) {
     var confirmarSalida by remember { mutableStateOf(false) }
     var probandoFhir by remember { mutableStateOf(false) }
     var resultadoFhir by remember { mutableStateOf<String?>(null) }
     var detalleFhir by remember { mutableStateOf<String?>(null) }
+    var consultandoExterna by remember { mutableStateOf(false) }
+    var resultadoExterna by remember { mutableStateOf<String?>(null) }
+    var nombresExternos by remember { mutableStateOf<List<String>>(emptyList()) }
     val scope = rememberCoroutineScope()
 
     if (confirmarSalida) {
@@ -351,6 +357,101 @@ fun PerfilScreen(
                                 modifier = Modifier.padding(top = 6.dp)
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = TarjetaBlanca)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "API externa integrada",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Además del microservicio propio, la app consume un directorio FHIR R4 público " +
+                            "con pacientes sintéticos. Esta API externa es de solo lectura: no guarda ni envía " +
+                            "los exámenes de OftApp. Al consultarla verá la respuesta real en pantalla.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextoSecundario
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider(color = DivisorSuave)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            consultandoExterna = true
+                            resultadoExterna = null
+                            nombresExternos = emptyList()
+                            scope.launch {
+                                val servicio = externaRemoteService
+                                if (servicio == null) {
+                                    resultadoExterna = "Error: servicio externo no disponible."
+                                } else {
+                                    servicio.consultarPacientesSinteticos().fold(
+                                        onSuccess = {
+                                            resultadoExterna = it.mensaje
+                                            nombresExternos = it.nombres
+                                        },
+                                        onFailure = {
+                                            resultadoExterna = "Error: ${it.message ?: "sin conexión"}"
+                                        }
+                                    )
+                                }
+                                consultandoExterna = false
+                            }
+                        },
+                        enabled = !consultandoExterna && externaRemoteService != null,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        if (consultandoExterna) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(Icons.Filled.Public, contentDescription = null)
+                        }
+                        Text(
+                            text = if (consultandoExterna) {
+                                "Consultando API externa..."
+                            } else {
+                                "Consultar API externa (HAPI público)"
+                            },
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                    Text(
+                        text = "Endpoint: ${com.equipo7.oftaapp.BuildConfig.EXTERNA_BASE_URL} · " +
+                            "Retrofit independiente del microservicio · manejo de sin red y 4xx/5xx.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextoSecundario,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                    resultadoExterna?.let { texto ->
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = texto,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (texto.startsWith("Error")) ErrorFormulario else VerdeOfta,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    nombresExternos.forEach { nombre ->
+                        Text(
+                            text = "• $nombre",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextoSecundario,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
                 }
             }

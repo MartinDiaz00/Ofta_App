@@ -12,12 +12,13 @@ Aplicación Android desarrollada para la asignatura **DSY1105 — Desarrollo de 
 - Registro y edición de exámenes con validación de campos, fecha y RUT formateado mientras se escribe.
 - Selección de profesional desde los usuarios con rol Oftalmólogo registrados en Room.
 - Detalle del examen, documentos adjuntos e informe PDF.
+- Al registrar un examen nuevo se adjunta automáticamente una fundoscopía real de demostración, elegida sin repetir de un conjunto de 20 JPG con licencia libre; la imagen también queda al final del informe PDF y se puede subir un PDF o imagen propio.
 - Selección de fecha mediante calendario nativo de Android.
 - Filtros visibles por estado: todos, pendientes y completados.
 - Ficha de paciente con filtro por tipo de examen.
 - Notificación local automática cuando un examen queda validado o entregado (Android puede solicitar permiso).
 - Roles: TENS registra y corrige exámenes observados; Oftalmólogo valida, entrega y también puede crear pacientes; Administrador gestiona usuarios.
-- Persistencia local con Room/SQLite; la aplicación no necesita conexión a Internet ni credenciales externas.
+- Persistencia offline-first con Room/SQLite como fuente de verdad; funciona sin red. Opcionalmente sincroniza con el backend FHIR configurable (`FHIR_BASE_URL`) y consulta la API externa pública HAPI FHIR (`EXTERNA_BASE_URL`, IE 3.1.4).
 
 ## Tecnologías
 

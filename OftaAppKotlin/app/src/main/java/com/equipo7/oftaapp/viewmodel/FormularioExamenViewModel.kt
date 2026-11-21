@@ -32,7 +32,7 @@ data class FormularioExamenUiState(
     val modoEdicion: Boolean = false,
     val pacientes: List<Paciente> = emptyList(),
     val pacienteId: String = "",
-    val fecha: String = Fechas.aVisible(java.time.LocalDate.now().plusDays(1).toString()),
+    val fecha: String = Fechas.aVisible(Fechas.hoyIso()),
     val hora: String = Fechas.ahoraHora(),
     val sucursal: String = Catalogos.sucursales.first(),
     val profesionales: List<String> = emptyList(),
@@ -247,9 +247,9 @@ class FormularioExamenViewModel(
         if (fechaIso == null) {
             errores["fecha"] = "Selecciona una fecha válida."
         }
-        // Los exámenes nuevos se agendan obligatoriamente en el día actual.
-        if (!estado.modoEdicion && fechaIso != null && fechaIso <= Fechas.hoyIso()) {
-            errores["fecha"] = "La fecha del examen debe ser posterior a hoy (desde mañana)."
+        // Los exámenes nuevos se agendan a partir del día actual.
+        if (!estado.modoEdicion && fechaIso != null && fechaIso < Fechas.hoyIso()) {
+            errores["fecha"] = "La fecha del examen no puede ser anterior a hoy."
         }
         if (!Validadores.horaValida(estado.hora)) errores["hora"] = "Selecciona una hora válida."
         if (!Validadores.textoValido(estado.tipoExamen)) {
@@ -271,7 +271,8 @@ class FormularioExamenViewModel(
         val requiereDocumento = estado.estado == EstadoExamen.VALIDADO ||
             estado.estado == EstadoExamen.ENTREGADO
         val tieneDocumento = estado.documentoSeleccionado != null ||
-            estado.documentoExistente != null
+            estado.documentoExistente != null ||
+            !estado.modoEdicion
         if (requiereDocumento && !tieneDocumento) {
             errores["documento"] = "Adjunta un documento antes de validar o entregar."
         }

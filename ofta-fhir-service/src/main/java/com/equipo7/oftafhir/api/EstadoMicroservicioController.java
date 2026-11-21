@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -24,6 +25,16 @@ public class EstadoMicroservicioController {
                 "fhirBasePath", "/fhir",
                 "fhirVersion", "R4",
                 "timestamp", Instant.now().toString()
+        ));
+    }
+
+    @GetMapping("/rbac/policy")
+    public ResponseEntity<Map<String, Object>> politicaRoles() {
+        return ResponseEntity.ok(Map.of(
+                "cabecera", RolFhirFilter.CABECERA_ROL,
+                "rolesEscritura", RolFhirFilter.ROLES_ESCRITURA,
+                "metodosProtegidos", List.of("POST", "PUT", "PATCH", "DELETE"),
+                "lectura", "Pública para la demo (GET /fhir/* y /fhir/metadata)"
         ));
     }
 }

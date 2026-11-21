@@ -32,7 +32,7 @@ fun OftaAppRoot() {
     CompositionLocalProvider(
         LocalDensity provides Density(
             density = densidad.density,
-            fontScale = if (textoGrande) 1.2f else densidad.fontScale
+            fontScale = if (textoGrande) maxOf(densidad.fontScale, 1.2f) else densidad.fontScale
         )
     ) {
         Surface(

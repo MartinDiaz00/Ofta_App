@@ -3,6 +3,7 @@ package com.equipo7.oftaapp.repository
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.equipo7.oftaapp.model.DocumentoAdjunto
 import com.equipo7.oftaapp.model.ExamenOftalmologico
 import com.equipo7.oftaapp.util.Archivos
 import com.equipo7.oftaapp.util.PdfReport
@@ -11,6 +12,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import kotlin.random.Random
 
 data class DocumentoSeleccionado(
     val uri: Uri,
@@ -104,13 +106,15 @@ class DocumentoRepository(private val context: Context) {
             }
         }
 
-    suspend fun generarInforme(examen: ExamenOftalmologico): Result<String> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val archivo = PdfReport.generarExamen(context, examen)
-                "reportes/${archivo.name}"
-            }
+    suspend fun generarInforme(
+        examen: ExamenOftalmologico,
+        foto: DocumentoAdjunto? = null
+    ): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val archivo = PdfReport.generarExamen(context, examen, foto)
+            "reportes/${archivo.name}"
         }
+    }
 
     fun abrir(rutaInterna: String, mimeType: String): Result<Unit> =
         Archivos.abrir(context, rutaInterna, mimeType)
@@ -120,4 +124,68 @@ class DocumentoRepository(private val context: Context) {
 
     fun eliminarArchivo(rutaInterna: String): Boolean =
         Archivos.eliminar(context, rutaInterna)
+
+    suspend fun copiarFotoExamenAutomatica(): Result<DocumentoCopiado> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val nombres = context.assets.list(CARPETA_FOTOS)
+                    ?.filter {
+                        it.endsWith(".jpg", ignoreCase = true) ||
+                            it.endsWith(".jpeg", ignoreCase = true)
+                    }
+                    ?.sorted()
+                    .orEmpty()
+                require(nombres.isNotEmpty()) { "No hay fotos de examen disponibles." }
+
+                val indice = synchronized(candado) {
+                    val prefs = context.getSharedPreferences(PREFS_FOTOS, Context.MODE_PRIVATE)
+                    var cola = prefs.getString(CLAVE_COLA, "").orEmpty()
+                        .takeIf { it.isNotBlank() }
+                        ?.split(',')
+                        ?.mapNotNull { it.toIntOrNull() }
+                        .orEmpty()
+                    var posicion = prefs.getInt(CLAVE_POSICION, 0)
+                    if (cola.isEmpty() || posicion >= cola.size) {
+                        cola = nombres.indices.shuffled(Random)
+                        posicion = 0
+                    }
+                    val elegido = cola[posicion]
+                    prefs.edit()
+                        .putString(CLAVE_COLA, cola.joinToString(","))
+                        .putInt(CLAVE_POSICION, posicion + 1)
+                        .commit()
+                    elegido
+                }
+
+                val nombreOrigen = nombres[indice]
+                val carpeta = File(context.filesDir, "documentos").apply { mkdirs() }
+                val archivo = File(carpeta, "foto_${UUID.randomUUID()}.jpg")
+                try {
+                    context.assets.open("$CARPETA_FOTOS/$nombreOrigen").use { entrada ->
+                        FileOutputStream(archivo).use { salida -> entrada.copyTo(salida) }
+                    }
+                } catch (error: Exception) {
+                    archivo.delete()
+                    throw error
+                }
+                if (archivo.length() <= 0L) {
+                    archivo.delete()
+                    error("La foto de examen está vacía.")
+                }
+                DocumentoCopiado(
+                    nombreOriginal = "fondo_ojo_${(indice + 1).toString().padStart(2, '0')}.jpg",
+                    rutaInterna = "documentos/${archivo.name}",
+                    mimeType = "image/jpeg",
+                    tamanoBytes = archivo.length()
+                )
+            }
+        }
+
+    companion object {
+        private const val CARPETA_FOTOS = "fotos_examenes"
+        private const val PREFS_FOTOS = "fotos_examenes_estado"
+        private const val CLAVE_COLA = "cola"
+        private const val CLAVE_POSICION = "posicion"
+        private val candado = Any()
+    }
 }

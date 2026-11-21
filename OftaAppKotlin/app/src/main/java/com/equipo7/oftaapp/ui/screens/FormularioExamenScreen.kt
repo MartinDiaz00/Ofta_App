@@ -44,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.equipo7.oftaapp.model.Catalogos
@@ -173,13 +176,13 @@ fun FormularioExamenScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CampoBoton(
-                    etiqueta = "Fecha del examen (desde mañana)",
+                    etiqueta = "Fecha del examen (desde hoy)",
                     valor = uiState.fecha,
                     icono = Icons.Filled.CalendarMonth,
                     error = uiState.errores["fecha"],
                     onClick = {
-                        val manana = java.time.LocalDate.now().plusDays(1)
-                        val inicial = Fechas.parseVisible(uiState.fecha)?.takeIf { it.isAfter(java.time.LocalDate.now()) } ?: manana
+                        val hoy = java.time.LocalDate.now()
+                        val inicial = Fechas.parseVisible(uiState.fecha)?.takeIf { !it.isBefore(hoy) } ?: hoy
                         val picker = DatePickerDialog(
                             contexto,
                             { _, anio, mes, dia ->
@@ -194,7 +197,7 @@ fun FormularioExamenScreen(
                             inicial.monthValue - 1,
                             inicial.dayOfMonth
                         )
-                        picker.datePicker.minDate = manana
+                        picker.datePicker.minDate = hoy
                             .atStartOfDay(java.time.ZoneId.systemDefault())
                             .toInstant().toEpochMilli()
                         picker.show()
@@ -447,7 +450,12 @@ fun FormularioExamenScreen(
                 TextoError(it)
             }
             Text(
-                text = "Formatos PDF o imagen. Tamaño máximo: 10 MB.",
+                text = if (uiState.modoEdicion) {
+                    "Formatos PDF o imagen. Tamaño máximo: 10 MB."
+                } else {
+                    "Al guardar se adjuntará automáticamente una foto real de fondo de ojo. " +
+                        "También puedes subir tu propio PDF o imagen (máx. 10 MB)."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = TextoSecundario,
                 modifier = Modifier.padding(top = 4.dp)
@@ -521,7 +529,11 @@ private fun CampoBoton(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.clickable(enabled = habilitado, onClick = onClick),
+        modifier = modifier
+            .clickable(enabled = habilitado, role = Role.Button, onClickLabel = "Elegir $etiqueta") { onClick() }
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$etiqueta: $valor"
+            },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = TarjetaBlanca),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)

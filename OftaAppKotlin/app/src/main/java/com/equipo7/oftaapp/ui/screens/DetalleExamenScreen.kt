@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -199,16 +199,19 @@ fun DetalleExamenScreen(
         if (generandoPdf) return
         generandoPdf = true
         scope.launch {
-            documentoRepository.generarInforme(examen)
+            val foto = uiState.documentos.firstOrNull {
+                it.nombreOriginal.startsWith("fondo_ojo_", ignoreCase = true) && !it.esPdf
+            } ?: uiState.documentos.firstOrNull { !it.esPdf }
+            documentoRepository.generarInforme(examen, foto)
                 .onSuccess { ruta ->
-                    if (compartir) {
-                        documentoRepository.compartir(
-                            ruta,
-                            "application/pdf",
-                            "informe_${examen.id}.pdf"
-                        )
+                    val nombre = "informe_${examen.id}.pdf"
+                    val accion = if (compartir) {
+                        documentoRepository.compartir(ruta, "application/pdf", nombre)
                     } else {
                         documentoRepository.abrir(ruta, "application/pdf")
+                    }
+                    accion.onFailure {
+                        onMensaje(it.message ?: "No se pudo abrir el informe.")
                     }
                 }
                 .onFailure { onMensaje(it.message ?: "No se pudo generar el informe.") }
@@ -349,8 +352,8 @@ fun DetalleExamenScreen(
                                     }
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.OpenInNew,
-                                        contentDescription = "Abrir documento"
+                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                        contentDescription = "Abrir ${documento.nombreOriginal}"
                                     )
                                 }
                                 IconButton(
@@ -523,6 +526,7 @@ fun DetalleExamenScreen(
             )
         }
     }
+
 }
 
 @Composable
