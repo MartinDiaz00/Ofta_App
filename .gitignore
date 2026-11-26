@@ -6,6 +6,7 @@ local.properties
 *.iml
 captures/
 *.apk
+!Ofta_App_Final.apk
 *.aab
 *.hprof
 *.rar

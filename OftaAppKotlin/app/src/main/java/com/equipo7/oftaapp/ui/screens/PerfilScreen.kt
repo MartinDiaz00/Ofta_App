@@ -12,17 +12,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +44,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,13 +53,29 @@ import com.equipo7.oftaapp.BuildConfig
 import com.equipo7.oftaapp.model.Rol
 import com.equipo7.oftaapp.model.Usuario
 import com.equipo7.oftaapp.network.ExternaRemoteService
+import com.equipo7.oftaapp.network.FhirNetworkModule
 import com.equipo7.oftaapp.network.FhirRemoteService
+import com.equipo7.oftaapp.ui.components.AvatarIniciales
+import com.equipo7.oftaapp.ui.components.BotonGradiente
+import com.equipo7.oftaapp.ui.components.EncabezadoSeccion
+import com.equipo7.oftaapp.ui.components.HeroDegradado
+import com.equipo7.oftaapp.ui.components.Pildora
+import com.equipo7.oftaapp.ui.theme.AzulIris
+import com.equipo7.oftaapp.ui.theme.AmbarOfta
+import com.equipo7.oftaapp.ui.theme.AmbarSuave
+import com.equipo7.oftaapp.ui.theme.BordeClinico
+import com.equipo7.oftaapp.ui.theme.DegradadoCoral
+import com.equipo7.oftaapp.ui.theme.DegradadoIris
+import com.equipo7.oftaapp.ui.theme.DegradadoMenta
+import com.equipo7.oftaapp.ui.theme.DegradadoPrincipal
+import com.equipo7.oftaapp.ui.theme.DegradadoVioleta
 import com.equipo7.oftaapp.ui.theme.DivisorSuave
 import com.equipo7.oftaapp.ui.theme.ErrorFormulario
 import com.equipo7.oftaapp.ui.theme.TarjetaBlanca
+import com.equipo7.oftaapp.ui.theme.TextoPrincipal
 import com.equipo7.oftaapp.ui.theme.TextoSecundario
-import com.equipo7.oftaapp.ui.theme.VerdeContenedor
 import com.equipo7.oftaapp.ui.theme.VerdeOfta
+import com.equipo7.oftaapp.util.PermisoRedLocal
 import kotlinx.coroutines.launch
 
 @Composable
@@ -66,8 +87,11 @@ fun PerfilScreen(
     modifier: Modifier = Modifier,
     fhirRemoteService: FhirRemoteService? = null,
     externaRemoteService: ExternaRemoteService? = null,
-    onReintentarSincronizacion: (() -> Unit)? = null
+    onReintentarSincronizacion: (() -> Unit)? = null,
+    permisoRedLocalConcedido: Boolean = true,
+    onSolicitarPermisoRedLocal: () -> Unit = {}
 ) {
+    val contexto = LocalContext.current
     var confirmarSalida by remember { mutableStateOf(false) }
     var probandoFhir by remember { mutableStateOf(false) }
     var resultadoFhir by remember { mutableStateOf<String?>(null) }
@@ -81,11 +105,19 @@ fun PerfilScreen(
         AlertDialog(
             onDismissRequest = { confirmarSalida = false },
             containerColor = TarjetaBlanca,
-            title = { Text(text = "Cerrar sesión", fontWeight = FontWeight.Bold) },
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text(
+                    text = "Cerrar sesión",
+                    fontWeight = FontWeight.Bold,
+                    color = TextoPrincipal
+                )
+            },
             text = {
                 Text(
                     text = "Volverás a la pantalla de inicio de sesión. Los datos locales se conservarán.",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextoSecundario
                 )
             },
             confirmButton = {
@@ -100,7 +132,7 @@ fun PerfilScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmarSalida = false }) {
-                    Text(text = "Cancelar")
+                    Text(text = "Cancelar", color = TextoSecundario)
                 }
             }
         )
@@ -108,15 +140,11 @@ fun PerfilScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = TarjetaBlanca)
-            ) {
+            HeroDegradado(colores = DegradadoPrincipal) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -125,44 +153,40 @@ fun PerfilScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(74.dp)
-                            .background(VerdeContenedor, CircleShape),
+                            .size(84.dp)
+                            .background(Color.White.copy(alpha = 0.20f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = iniciales(usuario.nombreCompleto),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = VerdeOfta
+                        AvatarIniciales(
+                            nombre = usuario.nombreCompleto,
+                            tamano = 70.dp,
+                            colores = DegradadoVioleta
                         )
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = usuario.nombreCompleto,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
+                        color = Color.White,
                         textAlign = TextAlign.Center
                     )
                     Text(
                         text = "@${usuario.usuario}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextoSecundario
+                        color = Color.White.copy(alpha = 0.82f)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = usuario.rol.nombreMostrar,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = VerdeOfta,
-                        modifier = Modifier
-                            .background(VerdeContenedor, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    Pildora(
+                        texto = usuario.rol.nombreMostrar,
+                        color = Color.White,
+                        icono = Icons.Filled.Person
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = usuario.correo,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextoSecundario
+                        color = Color.White.copy(alpha = 0.82f)
                     )
                 }
             }
@@ -171,14 +195,16 @@ fun PerfilScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = TarjetaBlanca)
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BordeClinico.copy(alpha = 0.55f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Permisos del rol",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                    EncabezadoSeccion(
+                        icono = Icons.Filled.CheckCircle,
+                        titulo = "Permisos del rol",
+                        color = DegradadoMenta.first()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     permisos(usuario.rol).forEach { permiso ->
@@ -186,15 +212,23 @@ fun PerfilScreen(
                             modifier = Modifier.padding(vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = null,
-                                tint = VerdeOfta,
-                                modifier = Modifier.size(17.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .background(DegradadoMenta.first().copy(alpha = 0.12f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = null,
+                                    tint = DegradadoMenta.first(),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                             Text(
                                 text = permiso,
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = TextoPrincipal,
                                 modifier = Modifier.padding(start = 8.dp)
                             )
                         }
@@ -206,16 +240,18 @@ fun PerfilScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = TarjetaBlanca)
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BordeClinico.copy(alpha = 0.55f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Accesibilidad",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                    EncabezadoSeccion(
+                        icono = Icons.Filled.Person,
+                        titulo = "Accesibilidad",
+                        color = DegradadoVioleta.last()
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -224,7 +260,8 @@ fun PerfilScreen(
                             Text(
                                 text = "Texto grande",
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextoPrincipal
                             )
                             Text(
                                 text = "Aumenta el tamaño del texto en toda la aplicación.",
@@ -234,7 +271,11 @@ fun PerfilScreen(
                         }
                         Switch(
                             checked = textoGrande,
-                            onCheckedChange = onCambiarTextoGrande
+                            onCheckedChange = onCambiarTextoGrande,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = DegradadoVioleta.last()
+                            )
                         )
                     }
                 }
@@ -244,59 +285,112 @@ fun PerfilScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = TarjetaBlanca)
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BordeClinico.copy(alpha = 0.55f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Datos, API y privacidad",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                    EncabezadoSeccion(
+                        icono = Icons.Filled.Lock,
+                        titulo = "Datos, API y privacidad",
+                        color = AzulIris
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "La información operativa se guarda en Room dentro del dispositivo. Los documentos adjuntos se copian al almacenamiento interno y solo se comparten cuando tú lo solicitas.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextoSecundario
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     HorizontalDivider(color = DivisorSuave)
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = "La app integra Retrofit para comunicación HTTP y sincroniza recursos FHIR R4 (Patient, DiagnosticReport) con el microservicio HAPI FHIR cuando hay conectividad. Las notificaciones son locales. Datos de demostración académica.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextoSecundario
                     )
+                    if (!permisoRedLocalConcedido) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = AmbarSuave)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Warning,
+                                        contentDescription = null,
+                                        tint = AmbarOfta,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                    Text(
+                                        text = "Permiso de red local pendiente",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TextoPrincipal,
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Android 17 bloquea el acceso a la red local hasta que lo permitas. " +
+                                        "Sin este permiso la app no puede conectar con el HAPI de la misma Wi-Fi.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextoSecundario,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                                Row(
+                                    modifier = Modifier.padding(top = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onSolicitarPermisoRedLocal,
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text(text = "Permitir acceso")
+                                    }
+                                    TextButton(onClick = { PermisoRedLocal.abrirAjustes(contexto) }) {
+                                        Text(text = "Ajustes", color = VerdeOfta, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (fhirRemoteService != null) {
                         Spacer(modifier = Modifier.height(12.dp))
                         OutlinedButton(
                             onClick = {
-                                probandoFhir = true
-                                resultadoFhir = null
-                                detalleFhir = null
-                                scope.launch {
-                                    val r = fhirRemoteService.verificarConexion()
-                                    r.fold(
-                                        onSuccess = {
-                                            resultadoFhir = it.mensaje
-                                            detalleFhir = it.detalle
-                                        },
-                                        onFailure = {
-                                            resultadoFhir = "Error: ${it.message}"
-                                            detalleFhir = null
-                                        }
-                                    )
-                                    probandoFhir = false
+                                if (!permisoRedLocalConcedido) {
+                                    onSolicitarPermisoRedLocal()
+                                } else {
+                                    probandoFhir = true
+                                    resultadoFhir = null
+                                    detalleFhir = null
+                                    scope.launch {
+                                        val r = fhirRemoteService.verificarConexion()
+                                        r.fold(
+                                            onSuccess = {
+                                                resultadoFhir = it.mensaje
+                                                detalleFhir = it.detalle
+                                            },
+                                            onFailure = {
+                                                resultadoFhir = "Error: ${it.message}"
+                                                detalleFhir = null
+                                            }
+                                        )
+                                        probandoFhir = false
+                                    }
                                 }
                             },
                             enabled = !probandoFhir,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             if (probandoFhir) {
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             } else {
-                                Icon(Icons.Filled.CloudSync, contentDescription = null)
+                                Icon(Icons.Filled.CloudSync, contentDescription = null, tint = AzulIris)
                             }
                             Text(
                                 text = if (probandoFhir) "Probando..." else "Probar conexión API/HAPI FHIR",
@@ -314,7 +408,7 @@ fun PerfilScreen(
                             modifier = Modifier.padding(top = 6.dp)
                         )
                         Text(
-                            text = "Endpoint: ${BuildConfig.FHIR_BASE_URL}",
+                            text = "Endpoint: ${FhirNetworkModule.baseUrl()}",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextoSecundario,
                             modifier = Modifier.padding(top = 6.dp)
@@ -341,9 +435,9 @@ fun PerfilScreen(
                             OutlinedButton(
                                 onClick = onReintentarSincronizacion,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(14.dp)
                             ) {
-                                Icon(Icons.Filled.CloudSync, contentDescription = null)
+                                Icon(Icons.Filled.CloudSync, contentDescription = null, tint = VerdeOfta)
                                 Text(
                                     text = "Reintentar sincronización",
                                     modifier = Modifier.padding(start = 8.dp)
@@ -365,16 +459,18 @@ fun PerfilScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = TarjetaBlanca)
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BordeClinico.copy(alpha = 0.55f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "API externa integrada",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                    EncabezadoSeccion(
+                        icono = Icons.Filled.Public,
+                        titulo = "API externa integrada",
+                        color = DegradadoIris.last()
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Además del microservicio propio, la app consume un directorio FHIR R4 público " +
                             "con pacientes sintéticos. Esta API externa es de solo lectura: no guarda ni envía " +
@@ -382,9 +478,9 @@ fun PerfilScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextoSecundario
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     HorizontalDivider(color = DivisorSuave)
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = {
                             consultandoExterna = true
@@ -410,7 +506,7 @@ fun PerfilScreen(
                         },
                         enabled = !consultandoExterna && externaRemoteService != null,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         if (consultandoExterna) {
                             CircularProgressIndicator(
@@ -418,7 +514,7 @@ fun PerfilScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Icon(Icons.Filled.Public, contentDescription = null)
+                            Icon(Icons.Filled.Public, contentDescription = null, tint = DegradadoIris.last())
                         }
                         Text(
                             text = if (consultandoExterna) {
@@ -430,7 +526,7 @@ fun PerfilScreen(
                         )
                     }
                     Text(
-                        text = "Endpoint: ${com.equipo7.oftaapp.BuildConfig.EXTERNA_BASE_URL} · " +
+                        text = "Endpoint: ${BuildConfig.EXTERNA_BASE_URL} · " +
                             "Retrofit independiente del microservicio · manejo de sin red y 4xx/5xx.",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextoSecundario,
@@ -458,24 +554,12 @@ fun PerfilScreen(
         }
 
         item {
-            Button(
+            BotonGradiente(
+                texto = "Cerrar sesión",
                 onClick = { confirmarSalida = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ErrorFormulario,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) {
-                Icon(imageVector = Icons.Filled.Logout, contentDescription = null)
-                Text(
-                    text = "Cerrar sesión",
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
+                icono = Icons.Filled.Logout,
+                colores = DegradadoCoral
+            )
         }
 
         item {
@@ -490,14 +574,6 @@ fun PerfilScreen(
             )
         }
     }
-}
-
-private fun iniciales(nombre: String): String {
-    val partes = nombre.trim().split(" ").filter { it.isNotBlank() }
-    if (partes.isEmpty()) return "OA"
-    val primera = partes.first().firstOrNull()?.uppercaseChar() ?: 'O'
-    val segunda = partes.getOrNull(1)?.firstOrNull()?.uppercaseChar()
-    return if (segunda != null) "$primera$segunda" else primera.toString()
 }
 
 private fun permisos(rol: Rol): List<String> = when (rol) {

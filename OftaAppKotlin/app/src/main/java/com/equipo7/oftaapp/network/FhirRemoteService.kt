@@ -20,8 +20,14 @@ import retrofit2.Response
  * actualiza con PUT. Así guardar varias veces el mismo paciente/examen no genera
  * duplicados en el servidor FHIR.
  */
-class FhirRemoteService(private val api: FhirApiService = FhirNetworkModule.api) {
+class FhirRemoteService(private val apiFija: FhirApiService? = null) {
     private val tag = "FhirRemote"
+    private val api: FhirApiService get() = apiFija ?: FhirNetworkModule.api
+    private val usarDescubrimiento = apiFija == null
+
+    private suspend fun prepararRed(forzar: Boolean = false) {
+        if (usarDescubrimiento) DescubrimientoFhir.asegurarBaseUrl(forzar)
+    }
 
     data class EstadoConexionFhir(
         val ok: Boolean,
@@ -31,6 +37,7 @@ class FhirRemoteService(private val api: FhirApiService = FhirNetworkModule.api)
 
     suspend fun verificarConexion(): Result<EstadoConexionFhir> = withContext(Dispatchers.IO) {
         runCatching {
+            prepararRed(forzar = true)
             val meta = api.capabilityStatement()
             if (!meta.isSuccessful) falloHttp("metadata", meta)
 
@@ -63,6 +70,7 @@ class FhirRemoteService(private val api: FhirApiService = FhirNetworkModule.api)
 
     suspend fun sincronizarPaciente(paciente: Paciente): Result<String?> = withContext(Dispatchers.IO) {
         runCatching {
+            prepararRed()
             val idRemoto = buscarIdPaciente(paciente.rut)
             val body = FhirMappers.pacienteToFhir(paciente).copy(id = idRemoto)
             val res = if (idRemoto.isNullOrBlank()) api.createPatient(body)
@@ -74,6 +82,7 @@ class FhirRemoteService(private val api: FhirApiService = FhirNetworkModule.api)
 
     suspend fun sincronizarExamen(examen: ExamenOftalmologico): Result<String?> = withContext(Dispatchers.IO) {
         runCatching {
+            prepararRed()
             val idPacienteRemoto = asegurarPacienteRemoto(examen)
             val idRemoto = buscarIdExamen(examen.id)
             val body = FhirMappers.examenToFhir(examen).copy(
@@ -95,6 +104,7 @@ class FhirRemoteService(private val api: FhirApiService = FhirNetworkModule.api)
 
     suspend fun listarPacientesRemotos(): Result<List<Paciente>> = withContext(Dispatchers.IO) {
         runCatching {
+            prepararRed()
             val res = api.searchPatients()
             if (!res.isSuccessful) falloHttp("listado de pacientes", res)
             res.body()?.entry.orEmpty().mapNotNull { it.resource?.let { p -> FhirMappers.fhirToPaciente(p) } }

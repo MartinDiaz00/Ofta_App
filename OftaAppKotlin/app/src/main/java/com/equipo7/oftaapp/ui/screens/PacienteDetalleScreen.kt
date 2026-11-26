@@ -1,6 +1,8 @@
 package com.equipo7.oftaapp.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,16 +12,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.RemoveRedEye
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,17 +37,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.equipo7.oftaapp.model.ExamenOftalmologico
 import com.equipo7.oftaapp.model.Paciente
 import com.equipo7.oftaapp.model.Usuario
+import com.equipo7.oftaapp.ui.components.AvatarIniciales
+import com.equipo7.oftaapp.ui.components.EncabezadoSeccion
 import com.equipo7.oftaapp.ui.components.ExamenCard
 import com.equipo7.oftaapp.ui.components.EstadoVacio
+import com.equipo7.oftaapp.ui.components.HeroDegradado
+import com.equipo7.oftaapp.ui.components.Pildora
+import com.equipo7.oftaapp.ui.theme.BordeClinico
+import com.equipo7.oftaapp.ui.theme.DegradadoPrincipal
+import com.equipo7.oftaapp.ui.theme.DegradadoVioleta
 import com.equipo7.oftaapp.ui.theme.DivisorSuave
-import com.equipo7.oftaapp.ui.theme.TarjetaBlanca
 import com.equipo7.oftaapp.ui.theme.TextoSecundario
-import com.equipo7.oftaapp.ui.theme.VerdeContenedor
 import com.equipo7.oftaapp.ui.theme.VerdeOfta
 import com.equipo7.oftaapp.util.Fechas
 import com.equipo7.oftaapp.viewmodel.PacienteDetalleUiState
@@ -58,7 +73,7 @@ fun PacienteDetalleScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(color = VerdeOfta)
         }
         return
     }
@@ -75,49 +90,108 @@ fun PacienteDetalleScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
+            HeroDegradado(colores = DegradadoVioleta) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(66.dp)
+                                .background(Color.White.copy(alpha = 0.20f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AvatarIniciales(
+                                nombre = paciente.nombreCompleto,
+                                tamano = 56.dp,
+                                colores = DegradadoPrincipal
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = paciente.nombreCompleto,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "RUT ${paciente.rut} · ${paciente.edad} años",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.85f)
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Pildora(
+                                    texto = paciente.prevision,
+                                    color = Color.White
+                                )
+                                Pildora(
+                                    texto = if (paciente.activo) "Activo" else "Inactivo",
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = TarjetaBlanca)
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, BordeClinico.copy(alpha = 0.55f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = paciente.nombreCompleto,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
+                    EncabezadoSeccion(
+                        icono = Icons.Filled.RemoveRedEye,
+                        titulo = "Datos del paciente",
                         color = VerdeOfta
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "RUT ${paciente.rut} · ${paciente.edad} años",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextoSecundario
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     HorizontalDivider(color = DivisorSuave)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    FilaDato("Nacimiento", Fechas.larga(paciente.fechaNacimiento))
-                    FilaDato("Previsión", paciente.prevision)
+                    Spacer(modifier = Modifier.height(6.dp))
                     FilaDato(
-                        "Correo",
-                        paciente.correo.ifBlank { "No registrado" }
+                        icono = Icons.Filled.CalendarMonth,
+                        etiqueta = "Nacimiento",
+                        valor = Fechas.larga(paciente.fechaNacimiento)
                     )
-                    FilaDato("Teléfono principal", paciente.telefonoPrincipal)
                     FilaDato(
-                        "Teléfono secundario",
-                        paciente.telefonoSecundario?.ifBlank { "No registrado" } ?: "No registrado"
+                        icono = Icons.Filled.RemoveRedEye,
+                        etiqueta = "Previsión",
+                        valor = paciente.prevision
                     )
-                    FilaDato("Estado", if (paciente.activo) "Activo" else "Inactivo")
+                    FilaDato(
+                        icono = Icons.Filled.Email,
+                        etiqueta = "Correo",
+                        valor = paciente.correo.ifBlank { "No registrado" }
+                    )
+                    FilaDato(
+                        icono = Icons.Filled.Phone,
+                        etiqueta = "Teléfono principal",
+                        valor = paciente.telefonoPrincipal
+                    )
+                    FilaDato(
+                        icono = Icons.Filled.Phone,
+                        etiqueta = "Teléfono secundario",
+                        valor = paciente.telefonoSecundario?.ifBlank { "No registrado" } ?: "No registrado"
+                    )
 
                     if (usuario.rol.puedeGestionarPacientes()) {
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(
                             onClick = { onEditarPaciente(paciente) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Edit,
@@ -135,34 +209,29 @@ fun PacienteDetalleScreen(
         }
 
         item {
-            Card(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = VerdeContenedor)
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Exámenes del paciente",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = if (uiState.tipoSeleccionado == null) {
-                            uiState.totalExamenes.toString()
-                        } else {
-                            "${uiState.examenes.size}/${uiState.totalExamenes}"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = VerdeOfta
-                    )
-                }
+                EncabezadoSeccion(
+                    icono = Icons.Filled.RemoveRedEye,
+                    titulo = "Exámenes del paciente",
+                    subtitulo = if (uiState.tipoSeleccionado == null) {
+                        "Historial completo"
+                    } else {
+                        "Filtrado por ${uiState.tipoSeleccionado}"
+                    },
+                    color = DegradadoVioleta.last(),
+                    modifier = Modifier.weight(1f)
+                )
+                Pildora(
+                    texto = if (uiState.tipoSeleccionado == null) {
+                        uiState.totalExamenes.toString()
+                    } else {
+                        "${uiState.examenes.size}/${uiState.totalExamenes}"
+                    },
+                    color = DegradadoVioleta.last()
+                )
             }
         }
 
@@ -170,17 +239,17 @@ fun PacienteDetalleScreen(
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
-                        FilterChip(
-                            selected = uiState.tipoSeleccionado == null,
-                            onClick = { onFiltrarTipo(null) },
-                            label = { Text("Todos") }
+                        FiltroTipo(
+                            texto = "Todos",
+                            seleccionado = uiState.tipoSeleccionado == null,
+                            onClick = { onFiltrarTipo(null) }
                         )
                     }
                     items(uiState.tiposDisponibles, key = { it }) { tipo ->
-                        FilterChip(
-                            selected = uiState.tipoSeleccionado == tipo,
-                            onClick = { onFiltrarTipo(tipo) },
-                            label = { Text(tipo) }
+                        FiltroTipo(
+                            texto = tipo,
+                            seleccionado = uiState.tipoSeleccionado == tipo,
+                            onClick = { onFiltrarTipo(tipo) }
                         )
                     }
                 }
@@ -219,12 +288,56 @@ fun PacienteDetalleScreen(
 }
 
 @Composable
-private fun FilaDato(etiqueta: String, valor: String) {
+private fun FiltroTipo(
+    texto: String,
+    seleccionado: Boolean,
+    onClick: () -> Unit
+) {
+    FilterChip(
+        selected = seleccionado,
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        label = {
+            Text(
+                text = texto,
+                fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium
+            )
+        },
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Color.White,
+            labelColor = TextoSecundario,
+            selectedContainerColor = DegradadoVioleta.last(),
+            selectedLabelColor = Color.White
+        )
+    )
+}
+
+@Composable
+private fun FilaDato(
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    etiqueta: String,
+    valor: String
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp)
+            .padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .background(VerdeOfta.copy(alpha = 0.09f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icono,
+                contentDescription = null,
+                tint = VerdeOfta,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = etiqueta,
             style = MaterialTheme.typography.bodySmall,
@@ -235,7 +348,8 @@ private fun FilaDato(etiqueta: String, valor: String) {
             text = valor,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1.5f)
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1.3f)
         )
     }
 }

@@ -9,14 +9,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 
 @Composable
-fun IconosDeBarra(fondoClaro: Boolean) {
+fun IconosDeBarra(fondoClaro: Boolean, fondoClaroNav: Boolean = true) {
     val context = LocalContext.current
 
     SideEffect {
         val activity = context.actividad() ?: return@SideEffect
         val controlador = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         controlador.isAppearanceLightStatusBars = fondoClaro
-        controlador.isAppearanceLightNavigationBars = true
+        controlador.isAppearanceLightNavigationBars = fondoClaroNav
     }
 }
 

@@ -1,7 +1,9 @@
 package com.equipo7.oftaapp.ui.screens
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,23 +14,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -52,11 +60,17 @@ import com.equipo7.oftaapp.model.Catalogos
 import com.equipo7.oftaapp.model.Paciente
 import com.equipo7.oftaapp.model.Rol
 import com.equipo7.oftaapp.model.Usuario
+import com.equipo7.oftaapp.ui.components.BotonGradiente
 import com.equipo7.oftaapp.ui.components.CampoTexto
+import com.equipo7.oftaapp.ui.components.EncabezadoSeccion
 import com.equipo7.oftaapp.ui.components.EstadoVacio
+import com.equipo7.oftaapp.ui.components.HeroDegradado
 import com.equipo7.oftaapp.ui.components.PacienteCard
+import com.equipo7.oftaapp.ui.components.Pildora
 import com.equipo7.oftaapp.ui.components.SelectorCampo
 import com.equipo7.oftaapp.ui.components.TextoError
+import com.equipo7.oftaapp.ui.theme.BordeClinico
+import com.equipo7.oftaapp.ui.theme.DegradadoVioleta
 import com.equipo7.oftaapp.ui.theme.TextoSecundario
 import com.equipo7.oftaapp.ui.theme.VerdeOfta
 import com.equipo7.oftaapp.util.Fechas
@@ -112,18 +126,62 @@ fun PacientesScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(color = VerdeOfta)
         }
         return
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (uiState.error != null) {
             item { TextoError(uiState.error) }
+        }
+
+        item {
+            HeroDegradado(colores = DegradadoVioleta) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .background(Color.White.copy(alpha = 0.18f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.People,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Directorio de pacientes",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "${uiState.pacientes.size} fichas registradas",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Filled.PersonAdd,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+            }
         }
 
         item {
@@ -133,7 +191,7 @@ fun PacientesScreen(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Buscar por nombre, RUT o teléfono") },
                 leadingIcon = {
-                    Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+                    Icon(imageVector = Icons.Filled.Search, contentDescription = null, tint = VerdeOfta)
                 },
                 trailingIcon = {
                     if (uiState.busqueda.isNotBlank()) {
@@ -146,7 +204,14 @@ fun PacientesScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = VerdeOfta,
+                    unfocusedBorderColor = BordeClinico,
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    cursorColor = VerdeOfta
+                )
             )
         }
 
@@ -155,17 +220,15 @@ fun PacientesScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Pacientes registrados",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                EncabezadoSeccion(
+                    icono = Icons.Filled.People,
+                    titulo = "Pacientes registrados",
+                    color = DegradadoVioleta.last(),
                     modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = uiState.pacientes.size.toString(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = VerdeOfta,
-                    fontWeight = FontWeight.Bold
+                Pildora(
+                    texto = uiState.pacientes.size.toString(),
+                    color = DegradadoVioleta.last()
                 )
             }
         }
@@ -239,7 +302,9 @@ private fun EditorPacienteDialog(
                 .fillMaxHeight(0.92f)
                 .padding(16.dp)
                 .imePadding(),
-            shape = RoundedCornerShape(18.dp)
+            shape = RoundedCornerShape(24.dp),
+            color = Color.White,
+            shadowElevation = 12.dp
         ) {
             Column(
                 modifier = Modifier
@@ -248,6 +313,20 @@ private fun EditorPacienteDialog(
                     .padding(18.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(DegradadoVioleta.last().copy(alpha = 0.13f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.People,
+                            contentDescription = null,
+                            tint = DegradadoVioleta.last(),
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = if (editor.id.isBlank()) "Nuevo paciente" else "Editar paciente",
                         style = MaterialTheme.typography.titleLarge,
@@ -258,7 +337,7 @@ private fun EditorPacienteDialog(
                         Icon(imageVector = Icons.Filled.Close, contentDescription = "Cerrar")
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 if (editor.errorGeneral != null) {
                     TextoError(editor.errorGeneral)
@@ -299,8 +378,14 @@ private fun EditorPacienteDialog(
                     supportingText = editor.errores["rut"]?.let { { Text(it) } },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Text),
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    enabled = !guardando
+                    shape = RoundedCornerShape(14.dp),
+                    enabled = !guardando,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = VerdeOfta,
+                        unfocusedBorderColor = BordeClinico,
+                        focusedLabelColor = VerdeOfta,
+                        cursorColor = VerdeOfta
+                    )
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 CampoTexto(
@@ -333,7 +418,8 @@ private fun EditorPacienteDialog(
                         ).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !guardando
+                    enabled = !guardando,
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Filled.CalendarMonth,
@@ -396,32 +482,20 @@ private fun EditorPacienteDialog(
                 )
 
                 Spacer(modifier = Modifier.height(18.dp))
-                Button(
+                BotonGradiente(
+                    texto = "Guardar paciente",
                     onClick = onGuardar,
-                    enabled = !guardando,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    if (guardando) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.height(20.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "Guardando…")
-                    } else {
-                        Text(text = "Guardar paciente", fontWeight = FontWeight.Bold)
-                    }
-                }
+                    icono = Icons.Filled.People,
+                    habilitado = !guardando,
+                    cargando = guardando,
+                    colores = DegradadoVioleta
+                )
                 TextButton(
                     onClick = onCerrar,
                     enabled = !guardando,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(text = "Cancelar")
+                    Text(text = "Cancelar", color = TextoSecundario)
                 }
             }
         }

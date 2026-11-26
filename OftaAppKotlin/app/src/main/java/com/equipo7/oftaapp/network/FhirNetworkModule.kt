@@ -4,6 +4,7 @@ import com.equipo7.oftaapp.BuildConfig
 import com.equipo7.oftaapp.network.api.FhirApiService
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -35,21 +36,53 @@ object FhirNetworkModule {
                 rolActual?.let { peticion.header("X-User-Role", it) }
                 chain.proceed(peticion.build())
             }
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .writeTimeout(12, TimeUnit.SECONDS)
             .build()
     }
 
-    private val retrofit: Retrofit by lazy {
-        Retrofit.Builder()
-            .baseUrl(BuildConfig.FHIR_BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create(gson))
-            .build()
+    private val bloqueo = Any()
+
+    @Volatile
+    private var baseUrlActual: String = conBarraFinal(BuildConfig.FHIR_BASE_URL)
+
+    @Volatile
+    private var apiActual: FhirApiService? = null
+
+    /**
+     * Cambia el endpoint FHIR en caliente. Se usa con el autodescubrimiento local
+     * para que la APK encuentre al laptop aunque el hotspot cambie de subred.
+     * Devuelve true si la URL es valida.
+     */
+    fun configurarBaseUrl(url: String): Boolean {
+        val normalizada = conBarraFinal(url.trim())
+        if (normalizada.toHttpUrlOrNull() == null) return false
+        synchronized(bloqueo) {
+            if (normalizada != baseUrlActual) {
+                baseUrlActual = normalizada
+                apiActual = null
+            }
+        }
+        return true
     }
 
-    val api: FhirApiService by lazy { retrofit.create(FhirApiService::class.java) }
+    fun baseUrl(): String = baseUrlActual
 
-    fun baseUrl(): String = BuildConfig.FHIR_BASE_URL
+    val api: FhirApiService
+        get() {
+            apiActual?.let { return it }
+            return synchronized(bloqueo) {
+                apiActual ?: Retrofit.Builder()
+                    .baseUrl(baseUrlActual)
+                    .client(okHttpClient)
+                    .addConverterFactory(GsonConverterFactory.create(gson))
+                    .build()
+                    .create(FhirApiService::class.java)
+                    .also { apiActual = it }
+            }
+        }
+
+    private fun conBarraFinal(valor: String): String =
+        if (valor.endsWith("/")) valor else "$valor/"
 }

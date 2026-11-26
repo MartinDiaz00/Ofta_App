@@ -1,7 +1,9 @@
 package com.equipo7.oftaapp.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,17 +12,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RemoveRedEye
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,12 +45,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.equipo7.oftaapp.ui.theme.BordeClinico
+import com.equipo7.oftaapp.ui.theme.CoralSuave
+import com.equipo7.oftaapp.ui.theme.DegradadoAqua
 import com.equipo7.oftaapp.ui.theme.ErrorFormulario
 import com.equipo7.oftaapp.ui.theme.TarjetaBlanca
 import com.equipo7.oftaapp.ui.theme.TextoPlaceholder
 import com.equipo7.oftaapp.ui.theme.TextoPrincipal
 import com.equipo7.oftaapp.ui.theme.TextoSecundario
 import com.equipo7.oftaapp.ui.theme.VerdeOfta
+import com.equipo7.oftaapp.ui.theme.VerdeOftaOscuro
 
 @Composable
 fun CampoTexto(
@@ -62,7 +74,11 @@ fun CampoTexto(
         onValueChange = onValorCambiado,
         modifier = modifier.fillMaxWidth(),
         label = { Text(etiqueta) },
-        placeholder = { if (placeholder.isNotBlank()) Text(placeholder) },
+        placeholder = {
+            if (placeholder.isNotBlank()) {
+                Text(placeholder, color = TextoPlaceholder)
+            }
+        },
         isError = error != null,
         supportingText = when {
             error != null -> {
@@ -77,7 +93,17 @@ fun CampoTexto(
         singleLine = lineas == 1,
         minLines = lineas,
         enabled = habilitado,
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = VerdeOfta,
+            unfocusedBorderColor = BordeClinico,
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White.copy(alpha = 0.82f),
+            disabledContainerColor = Color(0xFFF1F5F9),
+            cursorColor = VerdeOfta,
+            focusedLabelColor = VerdeOfta,
+            unfocusedLabelColor = TextoSecundario
+        )
     )
 }
 
@@ -99,6 +125,7 @@ fun <T> SelectorCampo(
         AlertDialog(
             onDismissRequest = { visible = false },
             containerColor = TarjetaBlanca,
+            shape = RoundedCornerShape(24.dp),
             title = {
                 Text(
                     text = etiqueta,
@@ -117,27 +144,45 @@ fun <T> SelectorCampo(
                         )
                     }
                     opciones.forEach { opcion ->
-                        TextButton(
-                            onClick = {
-                                onSeleccionar(opcion)
-                                visible = false
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                        val texto = etiquetaOpcion(opcion)
+                        val seleccionada = texto == valor
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .background(
+                                    if (seleccionada) VerdeOfta.copy(alpha = 0.09f) else Color.Transparent,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .clickable {
+                                    onSeleccionar(opcion)
+                                    visible = false
+                                }
+                                .padding(horizontal = 10.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = etiquetaOpcion(opcion),
+                                text = texto,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (etiquetaOpcion(opcion) == valor) VerdeOfta else TextoPrincipal,
-                                textAlign = TextAlign.Start,
-                                modifier = Modifier.fillMaxWidth()
+                                color = if (seleccionada) VerdeOftaOscuro else TextoPrincipal,
+                                fontWeight = if (seleccionada) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (seleccionada) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = "Seleccionado",
+                                    tint = VerdeOfta,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { visible = false }) {
-                    Text(text = "Cerrar", color = VerdeOfta)
+                    Text(text = "Cerrar", color = VerdeOfta, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -154,26 +199,31 @@ fun <T> SelectorCampo(
             .semantics(mergeDescendants = true) {
                 contentDescription = "$etiqueta: ${valor.ifBlank { placeholder }}"
             },
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = TarjetaBlanca),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (error != null) ErrorFormulario else BordeClinico
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 15.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = etiqueta,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = if (error != null) ErrorFormulario else TextoSecundario
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = valor.ifBlank { placeholder },
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
                     color = if (valor.isBlank()) TextoPlaceholder else TextoPrincipal
                 )
                 if (error != null) {
@@ -185,11 +235,18 @@ fun <T> SelectorCampo(
                     )
                 }
             }
-            Icon(
-                imageVector = Icons.Filled.ArrowDropDown,
-                contentDescription = "Elegir $etiqueta",
-                tint = if (habilitado) TextoSecundario else TextoPlaceholder
-            )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(VerdeOfta.copy(alpha = 0.10f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = "Elegir $etiqueta",
+                    tint = if (habilitado) VerdeOfta else TextoPlaceholder
+                )
+            }
         }
     }
 }
@@ -203,10 +260,32 @@ fun EstadoVacio(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Box(
+            modifier = Modifier
+                .size(74.dp)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            DegradadoAqua.first().copy(alpha = 0.16f),
+                            DegradadoAqua.last().copy(alpha = 0.08f)
+                        )
+                    ),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.RemoveRedEye,
+                contentDescription = null,
+                tint = VerdeOfta,
+                modifier = Modifier.size(34.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = titulo,
             style = MaterialTheme.typography.titleMedium,
@@ -227,12 +306,18 @@ fun EstadoVacio(
 @Composable
 fun TextoError(texto: String?, modifier: Modifier = Modifier) {
     if (texto.isNullOrBlank()) return
-    Text(
-        text = texto,
-        style = MaterialTheme.typography.bodyMedium,
-        color = ErrorFormulario,
-        modifier = modifier.fillMaxWidth()
-    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(CoralSuave, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ErrorFormulario
+        )
+    }
 }
 
 @Composable
@@ -241,17 +326,19 @@ fun IconoConTexto(
     texto: String,
     modifier: Modifier = Modifier
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier, verticalAlignment = Alignment.Top) {
         Icon(
             imageVector = icono,
             contentDescription = null,
-            tint = TextoSecundario,
-            modifier = Modifier.size(18.dp)
+            tint = VerdeOfta,
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(18.dp)
         )
-        Spacer(modifier = Modifier.size(6.dp))
+        Spacer(modifier = Modifier.size(7.dp))
         Text(
             text = texto,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = TextoSecundario
         )
     }

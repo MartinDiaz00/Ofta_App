@@ -5,8 +5,10 @@ import android.app.TimePickerDialog
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,13 +19,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.RemoveRedEye
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -43,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,11 +61,19 @@ import com.equipo7.oftaapp.model.Catalogos
 import com.equipo7.oftaapp.model.EstadoExamen
 import com.equipo7.oftaapp.model.Paciente
 import com.equipo7.oftaapp.model.Usuario
+import com.equipo7.oftaapp.ui.components.BotonGradiente
 import com.equipo7.oftaapp.ui.components.CampoTexto
+import com.equipo7.oftaapp.ui.components.EncabezadoSeccion
 import com.equipo7.oftaapp.ui.components.EstadoVacio
+import com.equipo7.oftaapp.ui.components.HeroDegradado
 import com.equipo7.oftaapp.ui.components.IconoConTexto
 import com.equipo7.oftaapp.ui.components.SelectorCampo
 import com.equipo7.oftaapp.ui.components.TextoError
+import com.equipo7.oftaapp.ui.theme.BordeClinico
+import com.equipo7.oftaapp.ui.theme.DegradadoAmanecer
+import com.equipo7.oftaapp.ui.theme.DegradadoIris
+import com.equipo7.oftaapp.ui.theme.DegradadoMenta
+import com.equipo7.oftaapp.ui.theme.DegradadoPrincipal
 import com.equipo7.oftaapp.ui.theme.TarjetaBlanca
 import com.equipo7.oftaapp.ui.theme.TextoSecundario
 import com.equipo7.oftaapp.ui.theme.VerdeOfta
@@ -135,10 +151,56 @@ fun FormularioExamenScreen(
         }
 
         item {
-            Text(
-                text = "Datos del examen",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+            HeroDegradado(
+                colores = if (uiState.modoEdicion) DegradadoIris else DegradadoPrincipal
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(Color.White.copy(alpha = 0.18f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.modoEdicion) Icons.Filled.Edit else Icons.Filled.RemoveRedEye,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = if (uiState.modoEdicion) "Editar examen" else "Nuevo examen",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = if (uiState.modoEdicion) {
+                                "Actualiza los datos clínicos del registro"
+                            } else {
+                                "Completa los datos para registrar el examen"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            EncabezadoSeccion(
+                icono = Icons.Filled.RemoveRedEye,
+                titulo = "Datos del examen",
+                subtitulo = "Paciente, fecha, tipo y profesional",
+                color = VerdeOfta
             )
         }
 
@@ -282,10 +344,11 @@ fun FormularioExamenScreen(
 
         item {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Estado clínico y documento",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+            EncabezadoSeccion(
+                icono = Icons.Filled.CheckCircle,
+                titulo = "Estado clínico y documento",
+                subtitulo = "Validación, adjuntos y observaciones",
+                color = DegradadoMenta.first()
             )
         }
 
@@ -424,7 +487,8 @@ fun FormularioExamenScreen(
                     selectorDocumento.launch(arrayOf("application/pdf", "image/*"))
                 },
                 enabled = !uiState.preparandoDocumento && !uiState.guardando,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 if (uiState.preparandoDocumento) {
                     CircularProgressIndicator(
@@ -476,35 +540,20 @@ fun FormularioExamenScreen(
 
         item {
             Spacer(modifier = Modifier.height(4.dp))
-            Button(
+            BotonGradiente(
+                texto = if (uiState.modoEdicion) "Guardar cambios" else "Registrar examen",
                 onClick = onGuardar,
-                enabled = !uiState.guardando,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                if (uiState.guardando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(modifier = Modifier.size(10.dp))
-                    Text(text = "Guardando…")
-                } else {
-                    Text(
-                        text = if (uiState.modoEdicion) "Guardar cambios" else "Registrar examen",
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+                icono = if (uiState.modoEdicion) Icons.Filled.Edit else Icons.Filled.CheckCircle,
+                habilitado = !uiState.guardando,
+                cargando = uiState.guardando,
+                colores = if (uiState.modoEdicion) DegradadoIris else DegradadoPrincipal
+            )
             TextButton(
                 onClick = onCancelar,
                 enabled = !uiState.guardando,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(text = "Cancelar")
+                Text(text = "Cancelar", color = TextoSecundario)
             }
         }
 
@@ -534,28 +583,37 @@ private fun CampoBoton(
             .semantics(mergeDescendants = true) {
                 contentDescription = "$etiqueta: $valor"
             },
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = TarjetaBlanca),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, BordeClinico)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
                 text = etiqueta,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 color = if (error == null) TextoSecundario else MaterialTheme.colorScheme.error
             )
             Spacer(modifier = Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = icono,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = VerdeOfta
-                )
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .background(VerdeOfta.copy(alpha = 0.10f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icono,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = VerdeOfta
+                    )
+                }
                 Text(
                     text = valor,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 6.dp)
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(start = 7.dp)
                 )
             }
             if (error != null) {
