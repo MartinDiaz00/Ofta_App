@@ -13,15 +13,27 @@ import com.equipo7.oftaapp.model.ReglasExamen
 import com.equipo7.oftaapp.model.Usuario
 import com.equipo7.oftaapp.network.FhirRemoteService
 import com.equipo7.oftaapp.network.SincronizacionMonitor
+import com.equipo7.oftaapp.network.googledrive.GoogleDriveMonitor
+import com.equipo7.oftaapp.network.googledrive.ModoGoogleDrive
 import com.equipo7.oftaapp.notifications.NotificationHelper
 import com.equipo7.oftaapp.util.Fechas
 import com.equipo7.oftaapp.util.Validadores
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 data class EntradaExamen(
     val id: String = "",
@@ -40,8 +52,13 @@ class ExamenRepository(
     private val database: AppDatabase,
     private val documentoRepository: DocumentoRepository,
     private val context: Context,
-    private val fhirRemoteService: FhirRemoteService? = null
+    private val fhirRemoteService: FhirRemoteService? = null,
+    private val googleDriveRepository: GoogleDriveRepository? = null
 ) {
+    private val googleDriveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mutexRespaldo = Mutex()
+    private val secuenciaRespaldo = AtomicLong(0L)
+    private val versionesRespaldo = ConcurrentHashMap<String, Long>()
     fun observarTodos(usuario: Usuario): Flow<List<ExamenOftalmologico>> {
         val flujo = if (usuario.rol == com.equipo7.oftaapp.model.Rol.PACIENTE) {
             val pacienteId = usuario.pacienteId
@@ -191,25 +208,24 @@ class ExamenRepository(
             throw error
         }
         // Integración API/FHIR (best-effort): envía DiagnosticReport al microservicio HAPI FHIR vía Retrofit.
-        fhirRemoteService?.sincronizarExamen(
-            ExamenOftalmologico(
-                id = id,
-                pacienteId = paciente.id,
-                pacienteNombre = paciente.nombreCompleto,
-                pacienteRut = paciente.rut,
-                tipoExamen = datos.tipoExamen.trim(),
-                fecha = fechaIso,
-                hora = datos.hora.trim(),
-                sucursal = datos.sucursal.trim(),
-                profesional = datos.profesional.trim(),
-                ojoEvaluado = datos.ojoEvaluado.trim(),
-                estado = datos.estado,
-                observaciones = datos.observaciones.trim(),
-                creadoPorId = anterior?.creadoPorId ?: usuario.id,
-                createdAt = anterior?.createdAt ?: ahora,
-                updatedAt = ahora
-            )
-        )?.let { resultado ->
+        val examenGuardado = ExamenOftalmologico(
+            id = id,
+            pacienteId = paciente.id,
+            pacienteNombre = paciente.nombreCompleto,
+            pacienteRut = paciente.rut,
+            tipoExamen = datos.tipoExamen.trim(),
+            fecha = fechaIso,
+            hora = datos.hora.trim(),
+            sucursal = datos.sucursal.trim(),
+            profesional = datos.profesional.trim(),
+            ojoEvaluado = datos.ojoEvaluado.trim(),
+            estado = datos.estado,
+            observaciones = datos.observaciones.trim(),
+            creadoPorId = anterior?.creadoPorId ?: usuario.id,
+            createdAt = anterior?.createdAt ?: ahora,
+            updatedAt = ahora
+        )
+        fhirRemoteService?.sincronizarExamen(examenGuardado)?.let { resultado ->
             resultado.onSuccess { SincronizacionMonitor.exito() }
                 .onFailure { fallo ->
                     SincronizacionMonitor.pendiente(
@@ -218,6 +234,7 @@ class ExamenRepository(
                     )
                 }
         }
+        reservarEnGoogleDrive(paciente.id, paciente.nombreCompleto, examenGuardado)
         if (anterior == null) {
             notificarExamenAgendado(
                 examenId = id,
@@ -270,25 +287,24 @@ class ExamenRepository(
             updatedAt = ahoraEstado
         )
         val paciente = database.pacienteDao().obtenerPorId(examen.pacienteId)
-        fhirRemoteService?.sincronizarExamen(
-            ExamenOftalmologico(
-                id = examen.id,
-                pacienteId = examen.pacienteId,
-                pacienteNombre = paciente?.nombreCompleto ?: "",
-                pacienteRut = paciente?.rut ?: "",
-                tipoExamen = examen.tipoExamen,
-                fecha = examen.fecha,
-                hora = examen.hora,
-                sucursal = examen.sucursal,
-                profesional = examen.profesional,
-                ojoEvaluado = examen.ojoEvaluado,
-                estado = nuevoEstado,
-                observaciones = observacionFinal,
-                creadoPorId = examen.creadoPorId,
-                createdAt = examen.createdAt,
-                updatedAt = ahoraEstado
-            )
-        )?.let { resultado ->
+        val examenActualizado = ExamenOftalmologico(
+            id = examen.id,
+            pacienteId = examen.pacienteId,
+            pacienteNombre = paciente?.nombreCompleto ?: "",
+            pacienteRut = paciente?.rut ?: "",
+            tipoExamen = examen.tipoExamen,
+            fecha = examen.fecha,
+            hora = examen.hora,
+            sucursal = examen.sucursal,
+            profesional = examen.profesional,
+            ojoEvaluado = examen.ojoEvaluado,
+            estado = nuevoEstado,
+            observaciones = observacionFinal,
+            creadoPorId = examen.creadoPorId,
+            createdAt = examen.createdAt,
+            updatedAt = ahoraEstado
+        )
+        fhirRemoteService?.sincronizarExamen(examenActualizado)?.let { resultado ->
             resultado.onSuccess { SincronizacionMonitor.exito() }
                 .onFailure { fallo ->
                     SincronizacionMonitor.pendiente(
@@ -297,6 +313,11 @@ class ExamenRepository(
                     )
                 }
         }
+        reservarEnGoogleDrive(
+            paciente?.id ?: examen.pacienteId,
+            paciente?.nombreCompleto ?: "Paciente",
+            examenActualizado
+        )
         if (actual != nuevoEstado) {
             notificarResultadoDisponible(
                 paciente = paciente?.nombreCompleto ?: "Paciente",
@@ -333,6 +354,70 @@ class ExamenRepository(
         }
         database.documentoDao().eliminar(documentoId)
         documentoRepository.eliminarArchivo(documento.rutaInterna)
+    }
+
+    /**
+     * Genera el PDF y lo respalda en la carpeta del paciente en Google Drive.
+     * Si Drive no está disponible conserva una copia local; nunca revierte el examen.
+     */
+    private fun reservarEnGoogleDrive(
+        pacienteId: String,
+        pacienteNombre: String,
+        examen: ExamenOftalmologico
+    ) {
+        val repositorio = googleDriveRepository ?: return
+        val version = secuenciaRespaldo.incrementAndGet()
+        versionesRespaldo[examen.id] = version
+        googleDriveScope.launch {
+            try {
+                mutexRespaldo.withLock {
+                    if (versionesRespaldo[examen.id] != version) return@withLock
+                    runCatching {
+                        val documentos = database.documentoDao().listarPorExamen(examen.id)
+                            .map { it.aDominio() }
+                        val foto = documentos.firstOrNull {
+                            it.nombreOriginal.startsWith("fondo_ojo_", ignoreCase = true) && !it.esPdf
+                        } ?: documentos.firstOrNull { !it.esPdf }
+                        val examenConDocumento = examen.copy(documento = documentos.firstOrNull())
+                        val ruta = documentoRepository.generarInforme(examenConDocumento, foto).getOrThrow()
+                        val pdf = File(context.filesDir, ruta)
+                        require(pdf.exists()) { "No se pudo generar el PDF del examen." }
+                        if (versionesRespaldo[examen.id] != version) return@withLock
+                        repositorio.guardarExamen(
+                            pacienteId = pacienteId,
+                            pacienteNombre = pacienteNombre,
+                            pdf = pdf,
+                            nombreArchivo = "informe_${examen.id}.pdf"
+                        ).getOrThrow()
+                    }.onFailure { fallo ->
+                        if (fallo is CancellationException) throw fallo
+                    }.onSuccess { resultado ->
+                        val prefijo = if (resultado.modo == ModoGoogleDrive.GOOGLE_DRIVE) {
+                            "Google Drive"
+                        } else {
+                            "Respaldo local (Drive no disponible)"
+                        }
+                        GoogleDriveMonitor.exito(
+                            "$prefijo: ${resultado.carpeta}/${resultado.archivo}"
+                        )
+                    }.onFailure { fallo ->
+                        GoogleDriveMonitor.error(
+                            "No se pudo guardar el informe (${fallo.message ?: "error"})."
+                        )
+                    }
+                }
+            } finally {
+                versionesRespaldo.computeIfPresent(examen.id) { _, actual ->
+                    if (actual == version) null else actual
+                }
+            }
+        }
+    }
+
+    /** Cancela los respaldos pendientes antes de cambiar de usuario de OftaApp. */
+    fun cancelarRespaldos() {
+        versionesRespaldo.clear()
+        googleDriveScope.coroutineContext.cancelChildren()
     }
 
     private fun notificarExamenAgendado(

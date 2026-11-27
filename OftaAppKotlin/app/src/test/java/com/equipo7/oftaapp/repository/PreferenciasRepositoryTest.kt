@@ -2,6 +2,7 @@ package com.equipo7.oftaapp.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.equipo7.oftaapp.model.ModoDaltonismo
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -20,6 +21,7 @@ class PreferenciasRepositoryTest {
     fun setUp() {
         every { contexto.getSharedPreferences("ofta_preferencias", Context.MODE_PRIVATE) } returns preferencias
         every { preferencias.getBoolean("texto_grande", false) } returns false
+        every { preferencias.getString("modo_daltonismo", null) } returns null
         every { preferencias.getString("sesion_usuario_id", null) } returns null
         every { preferencias.edit() } returns editor
         every { editor.putBoolean(any(), any()) } returns editor
@@ -49,5 +51,17 @@ class PreferenciasRepositoryTest {
 
         assertEquals(true, repositorio.textoGrande.value)
         verify { editor.putBoolean("texto_grande", true) }
+    }
+
+    @Test
+    fun modoDaltonismoSePersisteSinCambiarTextoGrande() {
+        val repositorio = PreferenciasRepository(contexto)
+        repositorio.cambiarTextoGrande(true)
+
+        repositorio.cambiarModoDaltonismo(ModoDaltonismo.DEUTERANOPIA)
+
+        assertEquals(ModoDaltonismo.DEUTERANOPIA, repositorio.modoDaltonismo.value)
+        assertEquals(true, repositorio.textoGrande.value)
+        verify { editor.putString("modo_daltonismo", "DEUTERANOPIA") }
     }
 }

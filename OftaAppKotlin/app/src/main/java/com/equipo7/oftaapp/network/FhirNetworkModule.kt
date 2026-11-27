@@ -45,7 +45,13 @@ object FhirNetworkModule {
     private val bloqueo = Any()
 
     @Volatile
-    private var baseUrlActual: String = conBarraFinal(BuildConfig.FHIR_BASE_URL)
+    private var baseUrlActual: String = conBarraFinal(
+        FhirEndpoint.inicial(
+            esEmulador = FhirEndpoint.esEmulador(),
+            urlEmulador = BuildConfig.FHIR_BASE_URL,
+            urlLan = BuildConfig.FHIR_LAN_BASE_URL
+        )
+    )
 
     @Volatile
     private var apiActual: FhirApiService? = null

@@ -19,6 +19,15 @@ android {
         .orElse(providers.environmentVariable("FHIR_BASE_URL"))
         .orElse("http://10.0.2.2:8080/fhir/")
 
+    // IP privada del PC en la Wi-Fi para teléfonos físicos; cambiar si DHCP asigna otra.
+    val fhirLanBaseUrl = providers.gradleProperty("FHIR_LAN_BASE_URL")
+        .orElse(providers.environmentVariable("FHIR_LAN_BASE_URL"))
+        .orElse("http://192.168.1.37:8080/fhir/")
+
+    val driveParentFolderId = providers.gradleProperty("GOOGLE_DRIVE_PARENT_FOLDER_ID")
+        .orElse(providers.environmentVariable("GOOGLE_DRIVE_PARENT_FOLDER_ID"))
+        .orElse("18-XYTbjaYGUR6PLpNhwXzLabYfYgeivZ")
+
     val externaBaseUrl = providers.gradleProperty("EXTERNA_BASE_URL")
         .orElse(providers.environmentVariable("EXTERNA_BASE_URL"))
         .orElse("https://hapi.fhir.org/baseR4/")
@@ -32,6 +41,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "FHIR_BASE_URL", "\"${fhirBaseUrl.get()}\"")
+        buildConfigField("String", "FHIR_LAN_BASE_URL", "\"${fhirLanBaseUrl.get()}\"")
+        buildConfigField("String", "GOOGLE_DRIVE_PARENT_FOLDER_ID", "\"${driveParentFolderId.get()}\"")
         buildConfigField("String", "EXTERNA_BASE_URL", "\"${externaBaseUrl.get()}\"")
     }
 
@@ -87,6 +98,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.play.services.auth)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

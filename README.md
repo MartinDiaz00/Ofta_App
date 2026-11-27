@@ -12,6 +12,8 @@ Aplicación Android desarrollada para la asignatura **DSY1105 — Desarrollo de 
 - Registro y edición de exámenes con validación de campos, fecha y RUT formateado mientras se escribe.
 - Selección de profesional desde los usuarios con rol Oftalmólogo registrados en Room.
 - Detalle del examen, documentos adjuntos e informe PDF.
+- Respaldo automático del informe en **Google Drive**: crea o reutiliza una carpeta por paciente y sube el PDF dentro; conserva una copia local diferenciada si la nube no está disponible.
+- Accesibilidad con texto grande y selector independiente de daltonismo: **Normal, Deuteranopia y Protanopia**, persistente entre sesiones.
 - Al registrar un examen nuevo se adjunta automáticamente una fundoscopía real de demostración, elegida sin repetir de un conjunto de 20 JPG con licencia libre; la imagen también queda al final del informe PDF y se puede subir un PDF o imagen propio.
 - Selección de fecha mediante calendario nativo de Android.
 - Filtros visibles por estado: todos, pendientes y completados.
@@ -27,6 +29,7 @@ Aplicación Android desarrollada para la asignatura **DSY1105 — Desarrollo de 
 - MVVM con ViewModel y StateFlow.
 - Room para almacenamiento local.
 - FileProvider para abrir el PDF generado.
+- Google Identity Services y Google Drive API v3 (carpeta principal configurable y permiso `drive`).
 - Notificaciones locales de Android.
 
 ## Revisión de la rúbrica
@@ -40,6 +43,8 @@ Se incluye una revisión paso a paso de los indicadores EP2 y EP3 en `docs/acade
 3. Espera a que termine la sincronización de Gradle. Se necesita conexión la primera vez para descargar las dependencias.
 4. Selecciona un emulador o conecta un dispositivo Android con depuración USB.
 5. Ejecuta la configuración `app`.
+
+Para habilitar la subida real a Google Drive, registra el paquete y el SHA-1 en Google Cloud siguiendo [`docs/CONFIGURAR_GOOGLE_DRIVE.md`](docs/CONFIGURAR_GOOGLE_DRIVE.md). Sin esa configuración, la app conserva los informes en el respaldo local.
 
 También puedes ejecutar `gradlew.bat assembleDebug` desde PowerShell dentro de `OftaAppKotlin` después de que Gradle haya descargado las dependencias.
 
@@ -66,6 +71,7 @@ Estas cuentas son solo para probar el MVP. No reutilices contraseñas reales.
 - `repository`: acceso a los datos de la aplicación.
 - `data/local`: entidades, DAO y base de datos Room.
 - `notifications`: notificaciones locales.
+- `network/googledrive`: autorización, API REST v3, tokens y respaldo local de Google Drive.
 - `util/PdfReport.kt`: generación del informe PDF.
 
 ## Pruebas

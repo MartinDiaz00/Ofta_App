@@ -3,6 +3,7 @@ package com.equipo7.oftaapp.repository
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.equipo7.oftaapp.model.ModoDaltonismo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,16 @@ class PreferenciasRepository(context: Context) {
         preferencias.edit().putBoolean(CLAVE_TEXTO_GRANDE, activo).apply()
     }
 
+    private val _modoDaltonismo = MutableStateFlow(
+        ModoDaltonismo.desde(preferencias.getString(CLAVE_MODO_DALTONISMO, null))
+    )
+    val modoDaltonismo: StateFlow<ModoDaltonismo> = _modoDaltonismo.asStateFlow()
+
+    fun cambiarModoDaltonismo(modo: ModoDaltonismo) {
+        _modoDaltonismo.value = modo
+        preferencias.edit().putString(CLAVE_MODO_DALTONISMO, modo.name).apply()
+    }
+
     /** Token simulado de sesión: solo el id de usuario, nunca credenciales reales. */
     fun guardarSesion(usuarioId: String) {
         preferencias.edit().putString(CLAVE_SESION, usuarioId).apply()
@@ -50,6 +61,7 @@ class PreferenciasRepository(context: Context) {
 
     private companion object {
         const val CLAVE_TEXTO_GRANDE = "texto_grande"
+        const val CLAVE_MODO_DALTONISMO = "modo_daltonismo"
         const val CLAVE_SESION = "sesion_usuario_id"
     }
 }

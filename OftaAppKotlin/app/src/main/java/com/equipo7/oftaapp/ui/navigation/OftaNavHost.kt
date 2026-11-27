@@ -72,8 +72,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.equipo7.oftaapp.OftaApplication
 import com.equipo7.oftaapp.model.EstadoExamen
+import com.equipo7.oftaapp.model.ModoDaltonismo
 import com.equipo7.oftaapp.model.Usuario
 import com.equipo7.oftaapp.network.SincronizacionMonitor
+import com.equipo7.oftaapp.network.googledrive.GoogleDriveMonitor
 import com.equipo7.oftaapp.ui.components.AvisoSinConexion
 import com.equipo7.oftaapp.ui.components.FondoApp
 import com.equipo7.oftaapp.ui.components.IconosDeBarra
@@ -116,6 +118,8 @@ fun OftaNavHost(
     usuario: Usuario,
     textoGrande: Boolean,
     onCambiarTextoGrande: (Boolean) -> Unit,
+    modoDaltonismo: ModoDaltonismo,
+    onCambiarModoDaltonismo: (ModoDaltonismo) -> Unit,
     onCerrarSesion: () -> Unit
 ) {
     val navController = rememberNavController()
@@ -276,6 +280,13 @@ fun OftaNavHost(
     // Avisos de sincronización FHIR (servidor caído / sin red) sin bloquear el guardado local.
     LaunchedEffect(Unit) {
         SincronizacionMonitor.mensajes.collect { mensaje ->
+            snackbarHostState.showSnackbar(mensaje)
+        }
+    }
+
+    // Avisos del respaldo en Google Drive (o local) tras crear/editar un examen.
+    LaunchedEffect(Unit) {
+        GoogleDriveMonitor.mensajes.collect { mensaje ->
             snackbarHostState.showSnackbar(mensaje)
         }
     }
@@ -652,6 +663,11 @@ fun OftaNavHost(
                         usuario = usuario,
                         textoGrande = textoGrande,
                         onCambiarTextoGrande = onCambiarTextoGrande,
+                        modoDaltonismo = modoDaltonismo,
+                        onCambiarModoDaltonismo = onCambiarModoDaltonismo,
+                        googleDriveRepository = app.googleDriveRepository,
+                        onCancelarRespaldosDrive = app.examenRepository::cancelarRespaldos,
+                        onMensaje = mostrarMensaje,
                         onCerrarSesion = onCerrarSesion,
                         fhirRemoteService = app.fhirRemoteService,
                         externaRemoteService = app.externaRemoteService,
