@@ -11,7 +11,7 @@ laptop responde con la IP que tenga en ese momento.
 
 - Docker Desktop instalado y corriendo en el laptop.
 - Laptop y celular conectados a la misma red Wi-Fi / hotspot.
-- APK `Ofta_App_Final.apk` instalada en el celular.
+- APK `Ofta_App_ET.apk` instalada en el celular.
 
 ## Iniciar el backend
 
@@ -34,7 +34,7 @@ Debe devolver un JSON del servidor FHIR.
 
 ## Instalar y probar la app
 
-1. Instalar `Ofta_App_Final.apk` en el celular.
+1. Instalar `Ofta_App_ET.apk` en el celular.
 2. Conectar el celular a la misma red Wi-Fi que el laptop.
 3. Abrir la app e iniciar sesión con una cuenta demo.
 4. Si Android 17 o superior pregunta por el permiso de **red local**, aceptar.

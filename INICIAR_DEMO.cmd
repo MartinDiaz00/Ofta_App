@@ -20,7 +20,7 @@ for /l %%i in (1,1,40) do (
 echo Levantando el backend HAPI FHIR...
 docker compose up -d
 echo.
-echo Backend iniciado. Instala Ofta_App_Final.apk en el celular.
+echo Backend iniciado. Instala Ofta_App_ET.apk en el celular.
 echo Recuerda aceptar el permiso de red local en Android 17 o superior.
 echo.
 pause
