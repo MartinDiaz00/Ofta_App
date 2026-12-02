@@ -1,94 +1,101 @@
-# Ofta App
+﻿# Ofta App
 
-**Ofta App** es una aplicación Android Kotlin + Jetpack Compose con arquitectura MVVM para registrar, consultar, validar y documentar exámenes oftalmológicos. Producto profesional desarrollado para **MG Ingeniería**.
+**Ofta App** es una aplicaciÃ³n Android profesional **Kotlin + Jetpack Compose + MVVM** para registrar, consultar, validar y documentar exÃ¡menes oftalmolÃ³gicos. Producto para **MG IngenierÃ­a**. Paquete `com.equipo7.oftaapp`. Spanish (Chile). **Sin artÃ­culos acadÃ©micos.**
 
-> **Datos ficticios, solo para demostración.** Ofta App no emite diagnósticos, no reemplaza el criterio de un profesional de salud y no debe utilizarse con información clínica real. Todos los RUT, nombres, contactos y resultados incluidos son ficticios.
+> **Datos ficticios, solo para demostraciÃ³n.** Ofta App **no emite diagnÃ³sticos**, no reemplaza el criterio de un profesional de salud y **no debe usarse con informaciÃ³n clÃ­nica real**. Todos los **RUT, nombres, contactos, clÃ­nica, cuentas y resultados** son **ficticios**. **No fotos clÃ­nicas reales.** Footer PDF exacto: `Datos ficticios, solo para demostraciÃ³n`.
 
-## Funcionalidades
+---
 
-- Inicio de sesión local con roles ficticios: Administrador, Oftalmólogo, TENS y Paciente. El login real no se elimina en producción.
-- Acceso directo de demostración al menú principal **solo en build debug** (`BuildConfig.DEMO_ACCESO_DIRECTO=true`); release usa el flujo normal.
-- Pacientes con Nombres/Apellidos separados, RUT chileno canónico y validación módulo 11, nacimiento/edad, teléfono +56 9, correo y previsión.
-- Exámenes con fecha no futura y no anterior al nacimiento, **hora editable HH:mm**, tipo, profesional, ojo, estado y resultados clínicos numéricos opcionales.
-- Adjuntos PDF/JPG/PNG de hasta 10 MiB, copiados al almacenamiento interno.
-- Persistencia Room offline-first y flujos observables. No hay respaldo general de Android. FHIR R4 complementario opcional si configuras `FHIR_BASE_URL` / `FHIR_LAN_BASE_URL`.
-- Búsqueda sin tildes ni mayúsculas por nombre, RUT, tipo, sucursal, profesional, estado o teléfono; historial ordenado por fecha/hora.
-- Estados visibles con texto, icono y forma; confirmaciones destructivas; mensajes Snackbar; estados vacíos y reintentos.
-- **Google Drive**: OAuth 2.0 con Google Sign-In mediante Credential Manager + AuthorizationClient, alcance mínimo `drive.file`, cola WorkManager, idempotencia y estados Sincronizado/Pendiente/Error.
-- Informe **PDF A4** con `android.graphics.pdf.PdfDocument`, secciones clínicas, resultados, paginación, pie de datos ficticios y nombre `Examen_AAAA-MM-DD_HHmm.pdf`.
-- **Accesibilidad**: tema claro, oscuro siguiendo sistema, Alto contraste, Texto grande, contraste WCAG calculado, TalkBack/Compose semantics, 48 dp, 200%, adjuntos con descripción, simulación de daltonismo y sin información solo por color.
-- **R8/ProGuard** activado en release, sin firma de producción en la variante entregada.
-- Centro oftalmológico configurable para el PDF; no se inventan licencias profesionales ni identificadores de profesional.
+## 1. Requisitos
 
-## Requisitos
+- Android Studio + Android SDK **37**, **JDK 17**, Kotlin, Gradle wrapper.
+- Android **min 26**, **target 37**.
+- ConexiÃ³n inicial para descargar Gradle/dependencias.
+- `local.properties` **excluido de Git** (`sdk.dir`, `GOOGLE_WEB_CLIENT_ID`, FHIR opcional). **No secretos.**
 
-- Android Studio con Android SDK 37, JDK 17 y conexión inicial para descargar Gradle/dependencias.
-- Paquete `com.equipo7.oftaapp` (no cambiar sin actualizar OAuth, FileProvider y base de datos).
-- Android mínimo 26; target 37.
-
-## Compilar y probar
-
-Abrir `OftaAppKotlin` y configurar `local.properties` **excluido de Git**:
-
-```properties
-sdk.dir=/ruta/al/Android/Sdk
-```
-
-PowerShell desde `OftaAppKotlin`:
+## 2. Build & tests (PowerShell, desde `OftaAppKotlin`)
 
 ```powershell
-./gradlew.bat testDebugUnitTest
-./gradlew.bat assembleDebug
-./gradlew.bat assembleRelease
+.\gradlew.bat testDebugUnitTest        # 212 tests
+.\gradlew.bat assembleDebug
+.\gradlew.bat assembleRelease          # R8, SIN firma de producciÃ³n
+.\gradlew.bat testDebugUnitTest assembleDebug assembleRelease --no-daemon
 ```
 
-Artefactos locales generados en `app/build/outputs/apk/debug/` y `app/build/outputs/apk/release/`. La release no se firma con producción; firmar posteriormente es un paso manual separado. No hay secretos, tokens, client secrets ni contraseñas en el repositorio.
+- `app/build/outputs/apk/debug/app-debug.apk` (firmado con debug keystore; instalable).
+- `app/build/outputs/apk/release/app-release-unsigned.apk` (R8, **unsigned**, **no instalable**; firmar `apksigner` por separado con keystore seguro, **no commitear** `.jks`/`.keystore`/`keystore.properties`/`secrets.properties`/`local.properties`/`google-services.json`).
+- Artefactos locales copiados a `deliverables/Ofta-App-2.0.0-debug.apk` y `Ofta-App-2.0.0-release-unsigned.apk` (`*.apk` **no commiteado**).
+- **No hay GitHub release automÃ¡tica**; no se empujan tokens.
 
-## Google Drive (pendiente manual del titular)
+## 3. Arquitectura
 
-Sin credencial no se detiene el resto del producto. El estado mostrará **Google Drive no configurado**. El titular de la cuenta debe habilitar Drive API, configurar el proyecto OAuth Android y colocar el **ID de cliente web público** en `local.properties` o entorno, nunca un secret:
+**MVVM**; UI no accede a `Repository`/Drive/Room directo; **no** `Firebase`; **no** API clÃ­nica nueva silenciosa. Persistencia **Room (SQLite) on-device**, offline-first, source-of-truth; **PDF** a **Google Drive**; **WorkManager** cola offline; **Room v3** + migraciones; `@EncryptedSharedPreferences` para prefs/Drive token (`Android Keystore`).
 
-```properties
-GOOGLE_WEB_CLIENT_ID=
-```
+Ver `docs/ARQUITECTURA.md`.
 
-```powershell
-./gradlew.bat assembleDebug -PGOOGLE_WEB_CLIENT_ID=TU_ID_DE_CLIENTE_WEB
-```
+### Base de datos (quÃ© decir si preguntan)
 
-Registrar paquete `com.equipo7.oftaapp`, SHA-1 del certificado real y probar como usuario autorizado. En Mi perfil, el titular inicia sesión y autoriza Google él mismo. El destino por defecto es `Ofta App/Pacientes`; no se incrusta un ID de carpeta. Estructura exacta:
+> â€œUso **Room (SQLite en el dispositivo)**, offline-first, para pacientes, exÃ¡menes, documentos, usuarios/roles y preferencias. **No es Neon/Postgres**. Genero **PDF** y sincronizo **solo el PDF** a **Google Drive** (`drive.file`, `Ofta App/Pacientes/<Apellidos Nombres - RUT>/Examen_AAAA-MM-DD_HHmm.pdf`). **No Firebase**, **no OneDrive**, **no API clÃ­nica nueva**, **no secretos**, **solo datos ficticios**. **Neon no estÃ¡ conectada a la app.**â€
 
-```text
-Ofta App/
-└── Pacientes/
-    └── Apellidos Nombres - 12.345.678-5/
-        └── Examen_2026-12-02_0930.pdf
-```
+Neon aditivo **no conectado**: `docs/NEON.md`, `docs/neon_additive.sql`, `tools/neon-provision.mjs`. **No secretos.**
 
-Solo se envían datos a la carpeta autorizada en Drive. Sin red se conserva PDF local y trabajo pendiente. La sincronización se marca realizada únicamente tras confirmación de Drive. Token expirado, cuota, red, no configurado y autorización cancelada tienen mensajes propios. Pruebas usan MockWebServer/cliente simulado, nunca la cuenta real.
+### FHIR
 
-Ver [docs/CONFIGURAR_GOOGLE_DRIVE.md](docs/CONFIGURAR_GOOGLE_DRIVE.md).
+`FhirRemoteService` **R4 opcional/best-effort** si `FHIR_BASE_URL`/`FHIR_LAN_BASE_URL`, **sin reemplazar Room/Drive**, **no garantiza conectividad**, **no secretos**, `Patient`/`DiagnosticReport`, `PUT`, **no PII logging**. **No es base principal.**
 
-## PDF e informe
+## 4. SesiÃ³n demo (ficticia) al inicio
 
-Ver [docs/PDF_PROFESIONAL.md](docs/PDF_PROFESIONAL.md). Toda hoja incluye `Página X de Y`, `Datos ficticios, solo para demostración.` y `Documento generado por Ofta App.`. A4, margen 40 pt, tabla sin depender de color, número de documento, fecha de emisión, secciones ordenadas y línea `Firma y timbre del profesional`.
+- **1 Administrador** `admin.ofta` â€” `Rol.ADMINISTRADOR`
+- **1 OftalmÃ³logo (mÃ©dico)** `dra.fernandez` â€” `Rol.OFTALMOLOGO`
+- **1 TENS (TÃ©cnico de EnfermerÃ­a)** `tens.martinez` â€” `Rol.TENS`
+- **1 Paciente** `paciente.demo` â†’ `pac-001` â€” `Rol.PACIENTE`
 
-## Validaciones y accesibilidad
+**`Rol.descripcion`** + permisos reales por rol. Demo password sintÃ©tica `1234`; **producciÃ³n login real intacto**; `DEMO_ACCESO_DIRECTO` **solo debug**; pool sintÃ©tico; `usuarioDao.contar()==0` resembrar; **fresh DB**. **Roles/login no se eliminan.** **`passwordHash/passwordSalt` no se sincronizan.**
 
-- [docs/VALIDACIONES.md](docs/VALIDACIONES.md): regla, caso válido, inválido, prueba y rangos clínicos justificados.
-- [docs/ACCESIBILIDAD.md](docs/ACCESIBILIDAD.md): contraste real, dark/alto contraste, TalkBack, 200%, simulaciones CVD y evidencia.
-- [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): MVVM, capas, modelo, Drive y WorkManager.
-- [docs/DEMO.md](docs/DEMO.md): recorrido 60–90 segundos sin login en debug.
+**Paciente `pac-001`: exactamente 3 exÃ¡menes:** **Validado** `VALIDADO`, **Pendiente/en espera** `PENDIENTE`, **Observado** `OBSERVADO` (motivo). `ENTREGADO` no incluido. VALIDADO/OBSERVADO con PDF; PENDIENTE sin doc. (Sin `20 ojos` clÃ­nicos reales; **no imÃ¡genes clÃ­nicas reales**.)
 
-## Mejoras adicionales aplicadas
+### Roles (realista Chile)
 
-1. Búsqueda sin tildes/mayúsculas y RUT insensible a puntuación.
-2. Historial por paciente ordenado y tipos filtrables; lista global ordenada.
-3. Estados vacíos con acción cuando corresponde.
-4. Confirmación antes de eliminar y Snackbar de resultado.
-5. Sincronización visible con icono + texto y reintento WorkManager.
-6. R8/ProGuard release sin firma productiva.
-7. No hay animaciones intrusivas; no se agrega movimiento que deba reducirse.
-8. Accesibilidad persistente y semántica TalkBack/200%.
-9. No registrar RUT, nombres, teléfonos, correos, resultados, tokens ni rutas personales en logs.
-10. PDF profesional con datos ficticios y firma en blanco.
+- **Administrador**: usuarios/roles + pacientes + centro + exÃ¡menes + validar/observar/entregar + eliminar docs + ver todo.
+- **OftalmÃ³logo**: pacientes + ver todo + editar + validar/observar/entregar + PDF; no registra, no usuarios, no borra docs.
+- **TENS**: pacientes + captura **Pendiente** + editar Pendiente/Observado + devolver Observadoâ†’Pendiente + adjuntos + eliminar docs + ver todo; no valida/observa/entrega.
+- **Paciente**: solo sus exÃ¡menes + informe + accesibilidad.
+
+## 5. ExÃ¡menes, validaciÃ³n, agenda
+
+- `dd/MM/aaaa`; **`HH:mm` `00:00â€“23:59`** editable; **`dd/MM/aaaa`**; no antes de nacimiento; nacimiento no futura; edad **0â€“120**; `RutChileno` **mÃ³dulo 11**; canÃ³nico `12.345.678-5`, `K`â†’`K`, error exacto `El RUT ingresado no es vÃ¡lido. Revisa el dÃ­gito verificador.`; no verificaciÃ³n externa.
+- **RUT sintÃ©tico 10.000.000â€“26.000.000**, no `50.xxx`, no duplicados; nombres/apellidos **2â€“60**.
+- **Agenda:** **no rechaza dÃ­as futuros**; puedes agendar **hoy / ayer / maÃ±ana / futuro**; `errorFechaExamen` no bloquea futuro; **UI sin `maxDate`, sin clamp `inicial`, label â€œFecha del examenâ€**. *(Originalmente â€œno futuraâ€; revertido por pedido.)*
+- Campos clÃ­nicos opcionales numÃ©ricos `.`/`,` + rangos; `PENDIENTE/VALIDADO/OBSERVADO/ENTREGADO`; `ReglasExamen` por rol + motivo; `VALIDADO/ENTREGADO` exige doc; `OBSERVADO` motivo; `ENTREGADO` final; TENS `OBSERVADOâ†’PENDIENTE`.
+- **Deshabilitar guardar con errores.** No editar paciente con errores.
+- **Adjuntos** `PDF/JPG/PNG` â‰¤ **10 MiB**; interno; no binarios a FHIR/Drive-PDF extra.
+- **Centro PDF configurable**, `pdf_center` persistente; nÃºmero de doc; fecha emisiÃ³n; `Firma y timbre del profesional` en blanco.
+
+Ver `docs/VALIDACIONES.md`.
+
+## 6. PDF profesional (`android.graphics.pdf.PdfDocument` SOLO)
+
+**A4 595Ã—842, 40 pt**; secciones ordenadas; identidad + edad; examen; **resultados sin depender solo de color**; observaciones/conclusiÃ³n; `Firma y timbre del profesional`; **`PÃ¡gina X de Y`**; **`Datos ficticios, solo para demostraciÃ³n. Documento generado por Ofta App.`**; `Examen_AAAA-MM-DD_HHmm.pdf`. **Sin dependencias restrictivas.** (No imÃ¡genes clÃ­nicas reales; no 20 ojos reales.) Ver `docs/PDF_PROFESIONAL.md`.
+
+## 7. Google Drive (funciona; reconectar tras reinstalar)
+
+OAuth 2.0 **Credential Manager + AuthorizationClient**; **`drive.file`**; Web client ID `GOOGLE_WEB_CLIENT_ID` en `local.properties` excluido / `-P` / env; **no secret**; **no `google-services.json`**; paquete `com.equipo7.oftaapp`; SHA-1 real; `martin.dg006@gmail.com` test user (app **Testing**); Drive API on; **Google Drive NO es OneDrive**; no `FHIR_BASE_URL` aquÃ­. **No garantiza â€œSIEMPREâ€**; no token/contraseÃ±a en app/chat/APK.
+
+`Ofta App/Pacientes/<Apellidos Nombres - RUT>/Examen_AAAA-MM-DD_HHmm.pdf`; sanitize; RUT normalizado; reusa carpeta; idempotente; WorkManager; `SINCRONIZADO/PENDIENTE/ERROR`; PDF local; `drive.file`. Ver `docs/CONFIGURAR_GOOGLE_DRIVE.md`. **`adb uninstall` borra token local.**
+
+## 8. Accesibilidad (WCAG / Android)
+
+Claro, oscuro, **Alto contraste** persistente, **Texto grande** persistente, `MaterialTheme.colorScheme`, `sp`, `48dp`, `contentDescription`, TalkBack/Compose semantics, `Role`, focus, reduced motion-safe, texto+icono+forma (no solo color). WCAG **â‰¥4.5** normal / **â‰¥3** large. Paleta `#0B7A63`â†’corregida **`#0F766E`**, `#F4FAF8`, `#212121`; **no `#4DB6AC` texto (~2.44)**. `docs/CONTRASTE.md`. CVD **protanopia/deuteranopia/tritanopia/acromatopsia** simulaciones; no depender solo color. No academic. Ver `docs/ACCESIBILIDAD.md`.
+
+## 9. Seguridad / datos
+
+`allowBackup=false`, FileProvider limitado, logs sin PII/tokens, `local.properties` excluido, no `DROP/DELETE/TRUNCATE` Neon, no `apps.googleusercontent.com`/`GOCSPX-`/`npg_`/PAT en commit, no `.jks`, `.keystore`, `secrets.properties`, `keystore.properties`. **Si un secreto queda expuesto en chat/git, rota/revoca.**
+
+## 10. Entregables
+
+`deliverables/Ofta-App-2.0.0-debug.apk`, `deliverables/Ofta-App-2.0.0-release-unsigned.apk`. `docs/`. `app/schemas`. `tools/neon-provision.mjs`. Release sin firma producciÃ³n. `adb uninstall` + `adb install`. **Commit local `MartinDiaz00`; push separado.**
+
+---
+
+**Calidad:** no promete diagnÃ³stico, no siempre-conexiÃ³n, no FHIR/Drive e2e sin backend/secreto real, no GitHub release/firma producciÃ³n automÃ¡tica, no restaurar assets borrados sin verificar, no verificaciÃ³n externa RUT.
+
